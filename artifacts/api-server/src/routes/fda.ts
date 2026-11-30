@@ -109,7 +109,7 @@ async function searchEndpoint(endpoint: string, search: string, limit: number) {
     "$1%5BREDACTED%5D",
   );
   console.log("=== ACTUAL FDA URL ===", safeRequestUrl);
-  
+
   logger.info(
     {
       url: safeRequestUrl,
@@ -200,15 +200,9 @@ async function searchEndpoint(endpoint: string, search: string, limit: number) {
 async function searchOpenFdaFoodEnforcement(search: string, limit: number) {
   return searchEndpoint(OPENFDA_ENDPOINT, search, limit);
 }
-
 router.get("/recalls/fda", async (req, res) => {
-  const parsed = GetFdaRecallsQueryParams.safeParse(req.query);
-  if (!parsed.success) {
-    res.status(400).json({ message: "A recall search query is required." });
-    return;
-  }
-
-  const { search, limit } = parsed.data;
+  const search = (req.query.term || req.query.search || "") as string;
+  const limit = 20;
   const apiKeyConfigured = Boolean(process.env.OPENFDA_API_KEY?.trim());
   logger.info(
     { apiKeyConfigured, limit, search },
