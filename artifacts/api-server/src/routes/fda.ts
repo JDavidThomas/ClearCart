@@ -108,6 +108,8 @@ async function searchEndpoint(endpoint: string, search: string, limit: number) {
     /([?&]api_key=)[^&]*/,
     "$1%5BREDACTED%5D",
   );
+  console.log("=== ACTUAL FDA URL ===", safeRequestUrl);
+  
   logger.info(
     {
       url: safeRequestUrl,
