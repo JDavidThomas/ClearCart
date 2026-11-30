@@ -54,11 +54,9 @@ app.use(
       "Request parsing or route error",
     );
     if (type === "entity.too.large" || status === 413) {
-      res
-        .status(413)
-        .json({
-          message: "That photo is too large. Please try a smaller image.",
-        });
+      res.status(413).json({
+        message: "That photo is too large. Please try a smaller image.",
+      });
       return;
     }
     if (!res.headersSent) {

@@ -89,7 +89,7 @@ function normalizeRecord(record: OpenFdaRecord) {
 
 async function searchEndpoint(endpoint: string, search: string, limit: number) {
   const params = new URLSearchParams({
-    search: `"${search}"`,
+    search: `*${search}*`,
     limit: String(limit),
     sort: "report_date:desc",
   });
