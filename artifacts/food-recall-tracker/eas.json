@@ -6,9 +6,8 @@
         "buildType": "apk"
       },
       "env": {
-          "EXPO_PUBLIC_API_BASE_URL": "https://clearcart-api-v2.onrender.com",
-          "EAS_PNPM_FILTER_WORKSPACE": "food-recall-tracker"
-        }
+        "EXPO_PUBLIC_API_BASE_URL": "https://clearcart-api-v2.onrender.com",
+        "EAS_PNPM_FILTER_WORKSPACE": "food-recall-tracker"
       }
     }
   }
