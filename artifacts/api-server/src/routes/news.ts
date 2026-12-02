@@ -15,7 +15,7 @@ import {
 } from "../lib/recallNews";
 
 const router: IRouter = Router();
-const NEWS_API_SEARCH_URL = "https://newsapi.org/v2/everything";
+const NEWS_API_SEARCH_URL = "https://gnews.io/api/v4/search";
 const NEWS_API_REQUEST_TIMEOUT_MS = 8_000;
 const NEWS_API_FETCH_PAGE_SIZE = 50;
 
@@ -59,8 +59,8 @@ async function fetchNewsApiResponse(requestUrl: string, apiKey: string) {
   );
 
   try {
-    const response = await fetch(requestUrl, {
-      headers: { accept: "application/json", "X-Api-Key": apiKey },
+    const urlWithKey = `${requestUrl}&apikey=${apiKey}`;
+    const response = await fetch(urlWithKey, {
       signal: controller.signal,
     });
     return { response, responseBody: await response.text() };
