@@ -37,12 +37,10 @@ function createNewsApiRequest(
   const query = buildNewsQuery(term, productContext);
   const params = new URLSearchParams({
     q: query,
-    searchIn: "title,description",
     from: dateRange.from,
     to: dateRange.to,
     language: "en",
-    sortBy: "publishedAt",
-    pageSize: String(NEWS_API_FETCH_PAGE_SIZE),
+    max: String(NEWS_API_FETCH_PAGE_SIZE),
   });
 
   return {
@@ -81,7 +79,9 @@ router.get("/recalls/news", async (req, res) => {
       searchTerm: typeof req.query.term === "string" ? req.query.term : null,
       brand: typeof req.query.brand === "string" ? req.query.brand : null,
       productName:
-        typeof req.query.productName === "string" ? req.query.productName : null,
+        typeof req.query.productName === "string"
+          ? req.query.productName
+          : null,
       headers: {
         host: req.get("host") ?? null,
         userAgent: req.get("user-agent") ?? null,
@@ -182,7 +182,11 @@ router.get("/recalls/news", async (req, res) => {
     return;
   }
 
-  const { query, requestUrl } = createNewsApiRequest(term, dateRange, productContext);
+  const { query, requestUrl } = createNewsApiRequest(
+    term,
+    dateRange,
+    productContext,
+  );
 
   try {
     logger.info(
@@ -308,8 +312,15 @@ router.get("/recalls/news", async (req, res) => {
 router.get("/recalls/news/debug", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
-  if (process.env.NODE_ENV !== "development" && process.env.NODE_ENV !== "test") {
-    res.status(404).json({ message: "This debug endpoint is only available in development." });
+  if (
+    process.env.NODE_ENV !== "development" &&
+    process.env.NODE_ENV !== "test"
+  ) {
+    res
+      .status(404)
+      .json({
+        message: "This debug endpoint is only available in development.",
+      });
     return;
   }
 
@@ -339,18 +350,26 @@ router.get("/recalls/news/debug", async (req, res) => {
       process.env.NEWSAPI_ALLOW_NON_DEVELOPMENT,
     )
   ) {
-    res.status(404).json({ message: "NewsAPI is not enabled in this environment." });
+    res
+      .status(404)
+      .json({ message: "NewsAPI is not enabled in this environment." });
     return;
   }
 
   const apiKey = process.env.NEWSAPI_API_KEY?.trim();
   if (!apiKey) {
-    res.status(503).json({ message: "NewsAPI is not configured on the server." });
+    res
+      .status(503)
+      .json({ message: "NewsAPI is not configured on the server." });
     return;
   }
 
   const dateRange = getNewsDateRange();
-  const { query, requestUrl } = createNewsApiRequest(term, dateRange, productContext);
+  const { query, requestUrl } = createNewsApiRequest(
+    term,
+    dateRange,
+    productContext,
+  );
 
   try {
     const { response, responseBody } = await fetchNewsApiResponse(
