@@ -1,20 +1,20 @@
-import { Feather, Ionicons } from '@expo/vector-icons';
-import { useEffect } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { RecallNewsArticle } from '@/types/recall';
-import { useColors } from '@/hooks/useColors';
+import { Feather, Ionicons } from "@expo/vector-icons";
+import { useEffect } from "react";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import type { RecallNewsArticle } from "@/types/recall";
+import { useColors } from "@/hooks/useColors";
 import {
   getRecentNewsPanelState,
   MAX_RECENT_NEWS_ARTICLES,
-} from '@/services/recallNewsFilters';
+} from "@/services/recallNewsFilters";
 
 function formatPublishedDate(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
   return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   });
 }
 
@@ -28,10 +28,13 @@ export function RecentNewsSection({
   const colors = useColors();
   const visibleArticles = articles.slice(0, MAX_RECENT_NEWS_ARTICLES);
   const isUnavailable = unavailable === true;
-  const panelState = getRecentNewsPanelState(visibleArticles.length, isUnavailable);
+  const panelState = getRecentNewsPanelState(
+    visibleArticles.length,
+    isUnavailable,
+  );
 
   useEffect(() => {
-    console.log('[RecallNews] panel rendered', {
+    console.log("[RecallNews] panel rendered", {
       unavailable: isUnavailable,
       articleCount: visibleArticles.length,
       renderedState: panelState,
@@ -42,7 +45,10 @@ export function RecentNewsSection({
   return (
     <View
       accessibilityLabel="Recent News and Updates"
-      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[
+        styles.card,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
       testID="recent-news-section"
     >
       <View style={styles.heading}>
@@ -59,23 +65,24 @@ export function RecentNewsSection({
         </View>
       </View>
 
-      {isUnavailable && panelState === 'articles' ? (
+      {isUnavailable && panelState === "articles" ? (
         <Text
           style={[styles.emptyMessage, { color: colors.mutedForeground }]}
           testID="recent-news-refresh-warning"
         >
-          The news source could not be refreshed. Showing the recent articles already received.
+          The news source could not be refreshed. Showing the recent articles
+          already received.
         </Text>
       ) : null}
 
-      {panelState === 'unavailable' ? (
+      {panelState === "unavailable" ? (
         <Text
           style={[styles.emptyMessage, { color: colors.mutedForeground }]}
           testID="recent-news-unavailable"
         >
-          Recent news is temporarily unavailable. Please try again later.
+          No recent news articles found for this product.
         </Text>
-      ) : panelState === 'empty' ? (
+      ) : panelState === "empty" ? (
         <Text
           style={[styles.emptyMessage, { color: colors.mutedForeground }]}
           testID="recent-news-empty"
@@ -91,7 +98,7 @@ export function RecentNewsSection({
               key={`${article.url}-${index}`}
               onPress={() => {
                 void Linking.openURL(article.url).catch(() => {
-                  console.warn('[RecallNews] Unable to open article link');
+                  console.warn("[RecallNews] Unable to open article link");
                 });
               }}
               style={({ pressed }) => [
@@ -101,10 +108,17 @@ export function RecentNewsSection({
               testID={`recent-news-article-${index + 1}`}
             >
               <View style={styles.articleCopy}>
-                <Text style={[styles.articleTitle, { color: colors.foreground }]}>
+                <Text
+                  style={[styles.articleTitle, { color: colors.foreground }]}
+                >
                   {article.title}
                 </Text>
-                <Text style={[styles.articleMeta, { color: colors.mutedForeground }]}>
+                <Text
+                  style={[
+                    styles.articleMeta,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
                   {article.source} · {formatPublishedDate(article.publishedAt)}
                 </Text>
               </View>
@@ -115,7 +129,8 @@ export function RecentNewsSection({
       )}
 
       <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-        These are news articles, not official FDA announcements. Verify with the source.
+        These are news articles, not official FDA announcements. Verify with the
+        source.
       </Text>
     </View>
   );
@@ -129,15 +144,15 @@ const styles = StyleSheet.create({
     padding: 15,
   },
   heading: {
-    alignItems: 'center',
-    flexDirection: 'row',
+    alignItems: "center",
+    flexDirection: "row",
     gap: 10,
   },
   iconBox: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 10,
     height: 36,
-    justifyContent: 'center',
+    justifyContent: "center",
     width: 36,
   },
   headingCopy: {
@@ -145,16 +160,16 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 16,
   },
   subtitle: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 12,
     lineHeight: 17,
   },
   emptyMessage: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 13,
     lineHeight: 19,
     paddingVertical: 2,
@@ -163,11 +178,11 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
   article: {
-    alignItems: 'center',
+    alignItems: "center",
     borderTopWidth: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 10,
-    justifyContent: 'space-between',
+    justifyContent: "space-between",
     paddingVertical: 11,
   },
   articleCopy: {
@@ -175,16 +190,16 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   articleTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 14,
     lineHeight: 20,
   },
   articleMeta: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 12,
   },
   disclaimer: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 11,
     lineHeight: 16,
   },

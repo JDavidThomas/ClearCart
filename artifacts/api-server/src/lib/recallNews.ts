@@ -96,7 +96,10 @@ function normalizeNewsWord(word: string) {
 
 function getSpecificProductTerms(productName: string, brand?: string) {
   const brandWords = new Set(
-    normalizeNewsSearchTerm(brand ?? "").toLowerCase().split(" ").filter(Boolean),
+    normalizeNewsSearchTerm(brand ?? "")
+      .toLowerCase()
+      .split(" ")
+      .filter(Boolean),
   );
 
   return normalizeNewsSearchTerm(productName)
@@ -121,7 +124,9 @@ function isRelevantNewsArticle(
     `${article.title} ${article.description ?? ""}`,
   ).toLowerCase();
   const hasRecallContext =
-    /\b(?:recalls?|recalled|withdraw(?:al|n)?|warning|advisory|safety alert|outbreaks?|contaminat\w*|illness(?:es)?|sickened|hospitali[sz]\w*|foodborne|listeria|salmonella|e coli|botulism|foreign object|plastic|undeclared allergen|food poisoning)\b/i.test(text);
+    /\b(?:recalls?|recalled|withdraw(?:al|n)?|warning|advisory|safety|alert|outbreaks?|contaminat\w*|illness(?:es)?|sickened|hospitali[sz]\w*|foodborne|allergen|plastic|undeclared)\b/i.test(
+      text,
+    );
   if (!hasRecallContext) return false;
 
   if (productContext?.productName) {
@@ -132,7 +137,9 @@ function isRelevantNewsArticle(
     if (productTerms.length === 0) return false;
 
     const articleWords = new Set(text.split(" ").map(normalizeNewsWord));
-    const matchingTerms = productTerms.filter((word) => articleWords.has(word)).length;
+    const matchingTerms = productTerms.filter((word) =>
+      articleWords.has(word),
+    ).length;
     const minimumMatches =
       productTerms.length === 1 ? 1 : Math.min(2, productTerms.length);
     return matchingTerms >= minimumMatches;
@@ -161,21 +168,31 @@ export function buildNewsQuery(
   term: string,
   productContext?: RecallNewsProductContext,
 ) {
-  const productName = normalizeNewsSearchTerm(productContext?.productName ?? "");
+  const productName = normalizeNewsSearchTerm(
+    productContext?.productName ?? "",
+  );
   if (productName) {
-    const brand = normalizeNewsSearchTerm(productContext?.brand ?? "").toLowerCase();
+    const brand = normalizeNewsSearchTerm(
+      productContext?.brand ?? "",
+    ).toLowerCase();
     const normalizedProductName = productName.toLowerCase();
     const brandWords = new Set(brand.split(" ").filter(Boolean));
     const productNameWithoutBrand = normalizedProductName
       .split(" ")
       .filter((word) => !brandWords.has(word))
       .join(" ");
-    const productTerms = getSpecificProductTerms(productNameWithoutBrand, brand);
+    const productTerms = getSpecificProductTerms(
+      productNameWithoutBrand,
+      brand,
+    );
     const productPhrase =
       productTerms.length > 0
         ? productTerms.join(" ")
         : productNameWithoutBrand || normalizedProductName;
-    const fullProductIdentity = [brand, productNameWithoutBrand || normalizedProductName]
+    const fullProductIdentity = [
+      brand,
+      productNameWithoutBrand || normalizedProductName,
+    ]
       .filter(Boolean)
       .join(" ");
     const brandProductPhrase = [brand, productPhrase].filter(Boolean).join(" ");
@@ -271,18 +288,22 @@ export function normalizeNewsArticles(
       if (typeof source !== "string" || !source.trim()) return [];
       if (isKnownNonDirectNewsSource(url, source)) return [];
 
-      return [{
-        title: article.title.trim(),
-        ...(typeof article.description === "string" && article.description.trim()
-          ? { description: article.description.trim() }
-          : {}),
-        url: url.toString(),
-        publishedAt: new Date(publishedAt).toISOString(),
-        source: source.trim(),
-      }];
+      return [
+        {
+          title: article.title.trim(),
+          ...(typeof article.description === "string" &&
+          article.description.trim()
+            ? { description: article.description.trim() }
+            : {}),
+          url: url.toString(),
+          publishedAt: new Date(publishedAt).toISOString(),
+          source: source.trim(),
+        },
+      ];
     })
-    .filter((article) =>
-      !term || isRelevantNewsArticle(article, term, productContext),
+    .filter(
+      (article) =>
+        !term || isRelevantNewsArticle(article, term, productContext),
     )
     .sort(
       (left, right) =>
