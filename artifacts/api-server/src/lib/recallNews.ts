@@ -72,8 +72,10 @@ interface NewsApiArticle {
 
 export function getNewsDateRange(now = new Date()): RecallNewsDateRange {
   return {
-    from: new Date(now.getTime() - RECENT_NEWS_WINDOW_MS).toISOString(),
-    to: now.toISOString(),
+    from: new Date(now.getTime() - RECENT_NEWS_WINDOW_MS)
+      .toISOString()
+      .split("T")[0],
+    to: now.toISOString().split("T")[0],
   };
 }
 
