@@ -216,14 +216,14 @@ export function buildNewsQuery(
   if (terms.length === 1 && BROAD_INGREDIENT_CATEGORIES[terms[0]]) {
     const ingredient = terms[0];
     const categories = BROAD_INGREDIENT_CATEGORIES[ingredient].join(" OR ");
-    return `(${ingredient} AND recall) OR (${ingredient} AND (${categories}) AND recall) OR ((${categories}) AND recall)`;
+    return `${ingredient} OR ${categories}`;
   }
-  if (terms.length <= 3) return `${terms.join(" ")} AND recall`;
+  if (terms.length <= 3) return terms.join(" ");
 
   const brand = terms.slice(0, 2).join(" ");
   const product = terms.slice(-3).map(normalizeNewsWord).join(" ");
 
-  return `("${brand}" OR "${product}") AND recall`;
+  return `${brand} OR ${product}`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
