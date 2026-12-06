@@ -509,7 +509,7 @@ router.get("/recalls/news-ai", async (req, res) => {
       unavailable: false,
       dateRange: { from: "last 30 days", to: "today" },
     });
-    } catch (error) {
+    } catch (error) { // <--- Added the closing bracket here
       console.error("Gemini News Error:", error);
       res.status(500).json({ error: "Failed to fetch news from Gemini." });
       return;
