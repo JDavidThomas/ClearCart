@@ -235,11 +235,7 @@ router.get("/recalls/news", async (req, res) => {
       sendEmptyResponse(true);
       return;
     }
-    if (
-      !isRecord(payload) ||
-      payload.status !== "ok" ||
-      !Array.isArray(payload.articles)
-    ) {
+    if (!isRecord(payload) || !Array.isArray(payload.articles)) {
       logger.warn(
         {
           term,
@@ -272,9 +268,9 @@ router.get("/recalls/news", async (req, res) => {
         dateRange,
         upstreamStatus: response.status,
         totalResults:
-          typeof payload.totalResults === "number"
-            ? payload.totalResults
-            : undefined,
+        typeof payload.totalArticles === "number"
+          ? payload.totalArticles
+          : undefined,
         rawArticleCount: rawArticles.length,
         normalizedArticleCount: articles.length,
         unavailable: false,
@@ -316,11 +312,9 @@ router.get("/recalls/news/debug", async (req, res) => {
     process.env.NODE_ENV !== "development" &&
     process.env.NODE_ENV !== "test"
   ) {
-    res
-      .status(404)
-      .json({
-        message: "This debug endpoint is only available in development.",
-      });
+    res.status(404).json({
+      message: "This debug endpoint is only available in development.",
+    });
     return;
   }
 
