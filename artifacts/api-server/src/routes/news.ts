@@ -451,16 +451,15 @@ router.get("/recalls/news/debug", async (req, res) => {
   const term = req.query.term as string;
 
       if (!term) {
-        res.status(400).json({ error: "A product search term is required." });
-        return;
-      }
-    }
+  res.status(400).json({ error: "A product search term is required." });
+  return;
+}
 
-             const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-             if (!geminiApiKey) {
-               res.status(500).json({ error: "Gemini API key is missing." });
-               return;
-             }
+const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+if (!geminiApiKey) {
+  res.status(500).json({ error: "Gemini API key is missing." });
+  return;
+}
 
              try {
                const genAI = new GoogleGenerativeAI(geminiApiKey);
