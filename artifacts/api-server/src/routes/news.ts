@@ -504,15 +504,15 @@ router.get("/recalls/news-ai", async (req, res) => {
       .trim();
     const articles = JSON.parse(cleanJson);
 
-    res.json({
-      articles: articles,
-      unavailable: false,
-      dateRange: { from: "last 30 days", to: "today" },
-    });
-} catch (error) {
-  console.error("Gemini News Error:", error);
-  res.status(500).json({ error: "Failed to fetch news from Gemini." });
-  return;
-}
+      res.json({
+    articles: articles,
+    unavailable: false,
+    dateRange: { from: "last 30 days", to: "today" },
+  });
+  } catch (error) {
+    console.error("Gemini News Error:", error);
+    res.status(500).json({ error: "Failed to fetch news from Gemini." });
+    return;
+  }
 });
 export default router;
