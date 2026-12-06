@@ -447,29 +447,28 @@ router.get("/recalls/news/debug", async (req, res) => {
   }
 });
 
-  router.get("/recalls/news-ai", async (req, res): Promise<void> => {
+router.get("/recalls/news-ai", async (req, res) => {
   const term = req.query.term as string;
 
-      if (!term) {
-        res.status(400).json({ error: "A product search term is required." });
-        return;
-      }
-    }
+  if (!term) {
+    res.status(400).json({ error: "A product search term is required." });
+    return;
+  }
 
-             const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-             if (!geminiApiKey) {
-               res.status(500).json({ error: "Gemini API key is missing." });
-               return;
-             }
+  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!geminiApiKey) {
+    res.status(500).json({ error: "Gemini API key is missing." });
+    return;
+  }
 
-             try {
-               const genAI = new GoogleGenerativeAI(geminiApiKey);
+  try {
+    const genAI = new GoogleGenerativeAI(geminiApiKey);
 
     // We use the flash model with the Google Search tool enabled
     const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash",
       // @ts-ignore
-      tools: [{ googleSearch: {} }]
+      tools: [{ googleSearch: {} }],
     });
 
     const prompt = `
@@ -491,15 +490,17 @@ router.get("/recalls/news/debug", async (req, res) => {
 
     // Clean up the response in case Gemini adds markdown code blocks
     // @ts-ignore
-    const cleanJson = responseText.replace(/[^\{]*\{/, "{").replace(/\}[^\}]*$/, "}").trim();
+    const cleanJson = responseText
+      .replace(/[^\{]*\{/, "{")
+      .replace(/\}[^\}]*$/, "}")
+      .trim();
     const articles = JSON.parse(cleanJson);
 
     res.json({
       articles: articles,
       unavailable: false,
-      dateRange: { from: "last 30 days", to: "today" }
+      dateRange: { from: "last 30 days", to: "today" },
     });
-
   } catch (error) {
     console.error("Gemini News Error:", error);
     res.status(500).json({ error: "Failed to fetch news from Gemini." });
