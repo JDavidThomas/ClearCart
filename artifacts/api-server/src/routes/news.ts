@@ -1,3 +1,4 @@
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import {
   GetRecallNewsQueryParams,
   GetRecallNewsResponse,
@@ -268,9 +269,9 @@ router.get("/recalls/news", async (req, res) => {
         dateRange,
         upstreamStatus: response.status,
         totalResults:
-        typeof payload.totalArticles === "number"
-          ? payload.totalArticles
-          : undefined,
+          typeof payload.totalArticles === "number"
+            ? payload.totalArticles
+            : undefined,
         rawArticleCount: rawArticles.length,
         normalizedArticleCount: articles.length,
         unavailable: false,
@@ -446,4 +447,63 @@ router.get("/recalls/news/debug", async (req, res) => {
   }
 });
 
+  router.get("/recalls/news-ai", async (req, res): Promise<void> => {
+  const term = req.query.term as string;
+
+      if (!term) {
+        res.status(400).json({ error: "A product search term is required." });
+        return;
+      }
+    }
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    res.status(500).json({ error: "Gemini API key is missing." });
+    return;
+  }
+
+  try {
+    const genAI = new GoogleGenerativeAI(apiKey);
+
+    // We use the flash model with the Google Search tool enabled
+    const model = genAI.getGenerativeModel({
+      model: "gemini-1.5-flash",
+      // @ts-ignore
+      tools: [{ googleSearch: {} }]
+    });
+
+    const prompt = `
+      Search the web for recent news (last 30 days) about food recalls, safety alerts, or outbreaks related to the product: "${term}".
+      Focus ONLY on food safety news (FDA, USDA, contamination, allergens, listeria, salmonella).
+      Ignore sports, politics, entertainment, or irrelevant news.
+      Return a JSON array of articles. Each article must have:
+      - title (string)
+      - description (a 1-2 sentence summary)
+      - url (string)
+      - publishedAt (YYYY-MM-DD)
+      - source (string)
+      If you find no relevant food safety news, return an empty array [].
+      ONLY return valid JSON. Do not include markdown formatting or extra text.
+    `;
+
+    const result = await (model as any).generateContent(prompt);
+    const responseText = result.response.text();
+
+    // Clean up the response in case Gemini adds markdown code blocks
+    // @ts-ignore
+    const cleanJson = responseText.replace(/[^\{]*\{/, "{").replace(/\}[^\}]*$/, "}").trim();
+    const articles = JSON.parse(cleanJson);
+
+    res.json({
+      articles: articles,
+      unavailable: false,
+      dateRange: { from: "last 30 days", to: "today" }
+    });
+
+  } catch (error) {
+    console.error("Gemini News Error:", error);
+    res.status(500).json({ error: "Failed to fetch news from Gemini." });
+    return;
+  }
+});
 export default router;
