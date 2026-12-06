@@ -456,11 +456,11 @@ router.get("/recalls/news/debug", async (req, res) => {
       }
     }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    res.status(500).json({ error: "Gemini API key is missing." });
-    return;
-  }
+             const apiKey = process.env.GEMINI_API_KEY?.trim();
+             if (!apiKey) {
+               res.status(500).json({ error: "Gemini API key is missing." });
+               return;
+             } // <--- MAKE SURE THIS BRACKET IS THERE
 
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
