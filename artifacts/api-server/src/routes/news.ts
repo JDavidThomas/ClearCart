@@ -456,14 +456,14 @@ router.get("/recalls/news/debug", async (req, res) => {
       }
     }
 
-             const apiKey = process.env.GEMINI_API_KEY?.trim();
-             if (!apiKey) {
+             const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+             if (!geminiApiKey) {
                res.status(500).json({ error: "Gemini API key is missing." });
                return;
-             } // <--- MAKE SURE THIS BRACKET IS THERE
+             }
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
+             try {
+               const genAI = new GoogleGenerativeAI(geminiApiKey);
 
     // We use the flash model with the Google Search tool enabled
     const model = genAI.getGenerativeModel({
