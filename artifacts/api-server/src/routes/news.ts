@@ -474,7 +474,11 @@ router.get("/recalls/news-ai", async (req, res) => {
 
     // We use the flash model with the Google Search tool enabled
     const model = genAI.getGenerativeModel({
+<<<<<<< HEAD
       model: "gemini-2.5-flash",
+=======
+      model: "gemini-3.5-flash",
+>>>>>>> f9f11521671d0eb94645aac8ccac0e0e7efadb6f
       // @ts-ignore
       tools: [{ googleSearch: {} }],
     });
