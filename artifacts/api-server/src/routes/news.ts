@@ -447,7 +447,7 @@ router.get("/recalls/news/debug", async (req, res) => {
   }
 });
 
-  router.get("/recalls/news-ai", async (req, res): Promise<void> => {
+  router.get("/recalls/news-ai", async (req, res) => {
   const term = req.query.term as string;
 
       if (!term) {
