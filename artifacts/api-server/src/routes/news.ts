@@ -466,7 +466,7 @@ if (!geminiApiKey) {
 
     // We use the flash model with the Google Search tool enabled
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash",
       // @ts-ignore
       tools: [{ googleSearch: {} }]
     });
