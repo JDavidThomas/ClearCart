@@ -460,21 +460,12 @@ router.get("/recalls/news-ai", async (req, res) => {
     res.status(500).json({ error: "Gemini API key is missing." });
     return;
   }
-
-  try {
-    const genAI = new GoogleGenerativeAI(geminiApiKey);
-    const model = genAI.getGenerativeModel({
-      model: "gemini-3.5-flash-lite",
-      // @ts-ignore
-      tools: [{ googleSearch: {} }]
-    });
-
   try {
     const genAI = new GoogleGenerativeAI(geminiApiKey);
 
     // We use the flash model with the Google Search tool enabled
     const model = genAI.getGenerativeModel({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.5-flash-lite",
       // @ts-ignore
       tools: [{ googleSearch: {} }],
     });
@@ -509,10 +500,10 @@ router.get("/recalls/news-ai", async (req, res) => {
       unavailable: false,
       dateRange: { from: "last 30 days", to: "today" },
     });
-} catch (error) {
-  console.error("Gemini News Error:", error);
-  res.status(500).json({ error: "Failed to fetch news from Gemini." });
-  return;
-}
+  } catch (error) {
+    console.error("Gemini News Error:", error);
+    res.status(500).json({ error: "Failed to fetch news from Gemini." });
+    return;
+  }
 });
 export default router;
