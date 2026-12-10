@@ -472,19 +472,15 @@ router.get("/recalls/news-ai", async (req, res) => {
 
     const prompt = `
       Search the web for recent news (last 30 days) about food recalls, safety alerts, or outbreaks related to the product: "${term}".
-      Focus ONLY on food safety news (FDA, USDA, contamination, allergens, listeria, salmonella).
-
-      You MUST return the response as a raw JSON array. 
-      Do NOT include any markdown formatting like \`\`\`json.
-      Do NOT include any conversational text.
-      The JSON array must contain objects with these exact keys:
-      - "title": The title of the article.
-      - "description": A 1-2 sentence summary.
-      - "url": The link to the article.
-      - "publishedAt": The date in YYYY-MM-DD format.
-      - "source": The name of the news source.
-
-      If you find no relevant food safety news, return exactly an empty array: []
+      Focus ONLY on food safety news (FDA, USDA, contamination, allergens).
+      Return a JSON array of articles. Each article must have:
+      - title (string)
+      - description (a 1-2 sentence summary)
+      - url (string)
+      - publishedAt (YYYY-MM-DD)
+      - source (string)
+      If you find no relevant food safety news, return exactly an empty array: [].
+      ONLY return valid JSON. Do not include markdown formatting or extra text.
     `;
 
     const result = await (model as any).generateContent(prompt);
