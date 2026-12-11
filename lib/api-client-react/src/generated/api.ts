@@ -324,7 +324,7 @@ export const getGetRecallNewsUrl = (params: GetRecallNewsParams,) => {
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/recalls/news?${stringifiedParams}` : `/api/recalls/news`
+  return stringifiedParams.length > 0 ? `/api/recalls/news-ai?${stringifiedParams}` : `/api/recalls/news-ai`
 }
 
 /**
@@ -348,7 +348,7 @@ export const getRecallNews = async (params: GetRecallNewsParams, options?: Param
 
 export const getGetRecallNewsQueryKey = (params?: GetRecallNewsParams,) => {
     return [
-    `/api/recalls/news`, ...(params ? [params] : [])
+      '/api/recalls/news-ai', ...(params ? [params] : [])
     ] as const;
     }
 
