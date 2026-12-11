@@ -468,31 +468,29 @@ router.get("/recalls/news-ai", async (req, res) => {
       model: "gemini-4-neon",
       // @ts-ignore
       tools: [{ googleSearch: {} }],
+      generationConfig: {
+        responseMimeType: "application/json",
+      },
     });
-
     const prompt = `
       Search the web for recent news (last 30 days) about food recalls, safety alerts, or outbreaks related to the product: "${term}".
       Focus ONLY on food safety news (FDA, USDA, contamination, allergens).
-      Return a JSON array of articles. Each article must have:
-      - title (string)
-      - description (a 1-2 sentence summary)
-      - url (string)
-      - publishedAt (YYYY-MM-DD)
-      - source (string)
-      If you find no relevant food safety news, return exactly an empty array: [].
-      ONLY return valid JSON. Do not include markdown formatting or extra text.
+
+      Return a JSON array of objects. Each object must have:
+      - "title": string
+      - "description": string
+      - "url": string
+      - "publishedAt": string (YYYY-MM-DD format)
+      - "source": string
+
+      If you find no relevant news, return exactly [].
     `;
 
     const result = await (model as any).generateContent(prompt);
     const responseText = result.response.text();
 
-    // Clean up the response in case Gemini adds markdown code blocks
-    // @ts-ignore
-    const cleanJson = responseText
-      .replace(/[^\{]*\{/, "{")
-      .replace(/\}[^\}]*$/, "}")
-      .trim();
-    const articles = JSON.parse(cleanJson);
+    // Because we forced JSON mode, we can parse it directly
+    const articles = JSON.parse(responseText);
 
     res.json({
       articles: articles,
