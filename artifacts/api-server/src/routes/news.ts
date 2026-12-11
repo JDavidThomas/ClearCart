@@ -448,7 +448,7 @@ router.get("/recalls/news/debug", async (req, res) => {
 });
 
 router.get("/recalls/news-ai", async (req, res) => {
-  const term = req.query.term as string;
+  const term = (req.query.term as string).replace(/\+/g, " ");
 
   if (!term) {
     res.status(400).json({ error: "A product search term is required." });
