@@ -468,19 +468,33 @@ router.get("/recalls/news-ai", async (req, res) => {
       model: "gemini-4-neon",
       // @ts-ignore
       tools: [{ googleSearch: {} }],
+      generationConfig: {
+        responseMimeType: "application/json",
+      },
     });
     const prompt = `
       Search the web for recent news (last 30 days) about food recalls related to: "${term}".
-      Summarize what you find in a few sentences. If you find articles, list their titles and URLs.
-      If you find absolutely nothing, say "No news found."
+
+      Return a JSON array of objects. Each object must have these exact keys:
+      - "title": string
+      - "description": string (a 1-2 sentence summary)
+      - "url": string
+      - "publishedAt": string (YYYY-MM-DD format)
+      - "source": string
+
+      If you find absolutely no news, return exactly this empty array: []
     `;
 
     const result = await (model as any).generateContent(prompt);
     const responseText = result.response.text();
 
+    // Parse the JSON array
+    const articles = JSON.parse(responseText || "[]");
+
     res.json({
-      rawResponse: responseText,
+      articles: articles,
       unavailable: false,
+      dateRange: { from: "last 30 days", to: "today" },
     });
   } catch (error) {
     console.error("Gemini News Error:", error);
