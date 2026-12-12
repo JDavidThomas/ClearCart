@@ -475,7 +475,10 @@ router.get("/recalls/news-ai", async (req, res) => {
     const prompt = `
       Search the web for recent news (last 30 days) about food recalls related to: "${term}".
 
-      Return a JSON array of objects. Each object must have these exact keys:
+      Return a JSON array containing ONLY the top 3 most relevant articles. 
+      Do not include more than 3.
+
+      Each object must have these exact keys:
       - "title": string
       - "description": string (a 1-2 sentence summary)
       - "url": string
