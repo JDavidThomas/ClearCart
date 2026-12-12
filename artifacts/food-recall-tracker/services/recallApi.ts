@@ -1,27 +1,27 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type {
   FoodRecall,
   OpenFoodFactsProduct,
   RecallNewsDiagnostics,
   RecallNewsArticle,
   RecallSearchResult,
-} from '@/types/recall';
-import { getRecallNews } from '@workspace/api-client-react';
+} from "@/types/recall";
+import { getRecallNews } from "@workspace/api-client-react";
 import {
   searchFdaBarcodeRecalls,
   searchFdaRecalls,
   type FdaRecallSearchOptions,
-} from './fdaRecalls';
+} from "./fdaRecalls";
 import {
   RECALL_SEARCH_QUERY_VERSION,
   buildOpenFdaSearchQuery,
   cleanRecallSearchTerm,
-} from './recallSearch';
+} from "./recallSearch";
 import {
   getRecallRelevanceNotice,
   rankAndFilterRecalls,
   splitRecallGroups,
-} from './recallRelevance';
+} from "./recallRelevance";
 import {
   shouldBypassEmptyNewsCache,
   shouldFetchCachedRecallNews,
@@ -30,19 +30,19 @@ import {
   shouldRefreshRecallNews,
   RECALL_NEWS_QUERY_CACHE_VERSION,
   RECALL_SEARCH_CACHE_TTL_MS,
-} from './recallCache';
-import { filterRecentNews } from './recallNewsFilters';
-import { getCurrentApiBaseUrl } from './apiConnection';
+} from "./recallCache";
+import { filterRecentNews } from "./recallNewsFilters";
+import { getCurrentApiBaseUrl } from "./apiConnection";
 export {
   clearOpenFoodFactsBarcodeCache,
   lookupOpenFoodFactsProduct,
   searchOpenFoodFactsProduct,
-} from './openFoodFacts';
+} from "./openFoodFacts";
 
-export { buildOpenFdaSearchQuery, cleanRecallSearchTerm } from './recallSearch';
+export { buildOpenFdaSearchQuery, cleanRecallSearchTerm } from "./recallSearch";
 
-const CACHE_PREFIX = '@food-recall-tracker/recalls/';
-const CACHE_INDEX_KEY = '@food-recall-tracker/recent-searches';
+const CACHE_PREFIX = "@food-recall-tracker/recalls/";
+const CACHE_INDEX_KEY = "@food-recall-tracker/recent-searches";
 const MAX_CACHED_SEARCHES = 8;
 
 interface CachedSearch {
@@ -57,7 +57,7 @@ interface CachedSearch {
   fdaUnavailable?: boolean;
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function normalizeNewsArticles(value: unknown): RecallNewsArticle[] {
@@ -66,33 +66,42 @@ function normalizeNewsArticles(value: unknown): RecallNewsArticle[] {
   return value.flatMap((item) => {
     if (
       !isRecord(item) ||
-      typeof item.title !== 'string' ||
-      typeof item.url !== 'string' ||
-      typeof item.publishedAt !== 'string' ||
-      typeof item.source !== 'string'
+      typeof item.title !== "string" ||
+      typeof item.url !== "string" ||
+      typeof item.publishedAt !== "string" ||
+      typeof item.source !== "string"
     ) {
       return [];
     }
 
-    return [{
-      title: item.title,
-      ...(typeof item.description === 'string' ? { description: item.description } : {}),
-      url: item.url,
-      publishedAt: item.publishedAt,
-      source: item.source,
-    }];
+    return [
+      {
+        title: item.title,
+        ...(typeof item.description === "string"
+          ? { description: item.description }
+          : {}),
+        url: item.url,
+        publishedAt: item.publishedAt,
+        source: item.source,
+      },
+    ];
   });
 }
 
-function normalizeNewsDiagnostics(value: unknown): RecallNewsDiagnostics | undefined {
+function normalizeNewsDiagnostics(
+  value: unknown,
+): RecallNewsDiagnostics | undefined {
   if (!isRecord(value)) return undefined;
   return {
-    requestUrl: typeof value.requestUrl === 'string' ? value.requestUrl : null,
-    httpStatus: typeof value.httpStatus === 'number' ? value.httpStatus : null,
-    rawArticleCount: typeof value.rawArticleCount === 'number' ? value.rawArticleCount : null,
+    requestUrl: typeof value.requestUrl === "string" ? value.requestUrl : null,
+    httpStatus: typeof value.httpStatus === "number" ? value.httpStatus : null,
+    rawArticleCount:
+      typeof value.rawArticleCount === "number" ? value.rawArticleCount : null,
     filteredArticleCount:
-      typeof value.filteredArticleCount === 'number' ? value.filteredArticleCount : null,
-    error: typeof value.error === 'string' ? value.error : null,
+      typeof value.filteredArticleCount === "number"
+        ? value.filteredArticleCount
+        : null,
+    error: typeof value.error === "string" ? value.error : null,
   };
 }
 
@@ -129,9 +138,11 @@ function normalizeCachedSearch(value: unknown): CachedSearch | null {
 
     if (Array.isArray(candidate.recalls)) {
       const lastUpdated =
-        typeof candidate.lastUpdated === 'string' && candidate.lastUpdated.trim()
+        typeof candidate.lastUpdated === "string" &&
+        candidate.lastUpdated.trim()
           ? candidate.lastUpdated
-          : typeof candidate.updatedAt === 'string' && candidate.updatedAt.trim()
+          : typeof candidate.updatedAt === "string" &&
+              candidate.updatedAt.trim()
             ? candidate.updatedAt
             : null;
 
@@ -146,11 +157,15 @@ function normalizeCachedSearch(value: unknown): CachedSearch | null {
           !isRecallNewsQueryCacheCurrent(candidate.newsQueryVersion),
         newsDiagnostics: normalizeNewsDiagnostics(candidate.newsDiagnostics),
         newsCheckedAt:
-          typeof candidate.newsCheckedAt === 'string' ? candidate.newsCheckedAt : undefined,
+          typeof candidate.newsCheckedAt === "string"
+            ? candidate.newsCheckedAt
+            : undefined,
         newsQueryVersion: RECALL_NEWS_QUERY_CACHE_VERSION,
         lastUpdated,
         relevanceNotice:
-          typeof candidate.relevanceNotice === 'string' ? candidate.relevanceNotice : undefined,
+          typeof candidate.relevanceNotice === "string"
+            ? candidate.relevanceNotice
+            : undefined,
         fdaUnavailable: candidate.fdaUnavailable === true ? true : undefined,
       };
     }
@@ -161,7 +176,11 @@ function normalizeCachedSearch(value: unknown): CachedSearch | null {
   return null;
 }
 
-function buildSearchResult(term: string, cached: CachedSearch, fromCache: boolean): RecallSearchResult {
+function buildSearchResult(
+  term: string,
+  cached: CachedSearch,
+  fromCache: boolean,
+): RecallSearchResult {
   const rankedRecalls = rankAndFilterRecalls(cached.recalls, term);
   const groups = splitRecallGroups(term, rankedRecalls);
 
@@ -183,13 +202,13 @@ function buildSearchResult(term: string, cached: CachedSearch, fromCache: boolea
 async function searchRecentRecallNews(
   term: string,
   onDiagnostics?: NewsDiagnosticsListener,
-  context: NewsFetchContext = { reason: 'unspecified', cacheHit: false },
+  context: NewsFetchContext = { reason: "unspecified", cacheHit: false },
 ): Promise<{
   articles: RecallNewsArticle[];
   unavailable: boolean;
   diagnostics: RecallNewsDiagnostics;
 }> {
-  console.log('[RecallNews] NEWS FETCH FUNCTION CALLED', {
+  console.log("[RecallNews] NEWS FETCH FUNCTION CALLED", {
     called: true,
     term,
     hasDiagnosticsListener: Boolean(onDiagnostics),
@@ -215,8 +234,10 @@ async function searchRecentRecallNews(
         },
       },
     );
-    const rawArticles = Array.isArray(response.articles) ? response.articles : [];
-    console.log('[RecallNews] response returned to search service', {
+    const rawArticles = Array.isArray(response.articles)
+      ? response.articles
+      : [];
+    console.log("[RecallNews] response returned to search service", {
       term,
       rawArticleCount: rawArticles.length,
       rawUnavailable: response.unavailable,
@@ -227,10 +248,10 @@ async function searchRecentRecallNews(
     diagnostics.filteredArticleCount = articles.length;
     diagnostics.error = null;
     publishDiagnostics();
-    console.log('[RecallNews] response normalized', {
+    console.log("[RecallNews] response normalized", {
       term,
       apiBaseUrl: getCurrentApiBaseUrl(),
-      endpointPath: '/api/recalls/news',
+      endpointPath: "/api/recalls/news",
       from: response.dateRange?.from,
       to: response.dateRange?.to,
       rawArticleCount: rawArticles.length,
@@ -243,24 +264,32 @@ async function searchRecentRecallNews(
     return { articles, unavailable, diagnostics };
   } catch (error) {
     const errorDetails =
-      error && typeof error === 'object'
-        ? (error as { name?: unknown; message?: unknown; status?: unknown; statusCode?: unknown })
+      error && typeof error === "object"
+        ? (error as {
+            name?: unknown;
+            message?: unknown;
+            status?: unknown;
+            statusCode?: unknown;
+          })
         : null;
     const rawMessage =
-      typeof errorDetails?.message === 'string'
+      typeof errorDetails?.message === "string"
         ? errorDetails.message
         : error instanceof Error
           ? error.message
           : String(error);
     const message = rawMessage
-      .replace(/([?&]api_key=)[^&\s]*/gi, '$1[REDACTED]')
-      .replace(/("api_key"\s*:\s*")[^"]+(")/gi, '$1[REDACTED]$2');
+      .replace(/([?&]api_key=)[^&\s]*/gi, "$1[REDACTED]")
+      .replace(/("api_key"\s*:\s*")[^"]+(")/gi, "$1[REDACTED]$2");
     diagnostics.error = message;
     diagnostics.filteredArticleCount = null;
     publishDiagnostics();
-    console.warn('[RecallNews] request failed; continuing without news', {
+    console.warn("[RecallNews] request failed; continuing without news", {
       term,
-      errorName: typeof errorDetails?.name === 'string' ? errorDetails.name : 'UnknownError',
+      errorName:
+        typeof errorDetails?.name === "string"
+          ? errorDetails.name
+          : "UnknownError",
       status: errorDetails?.status ?? errorDetails?.statusCode ?? null,
       message,
     });
@@ -275,7 +304,7 @@ async function isRecentSearchTerm(term: string) {
     return (
       Array.isArray(parsedIndex) &&
       parsedIndex.some(
-        (item) => typeof item === 'string' && item === term.toLowerCase(),
+        (item) => typeof item === "string" && item === term.toLowerCase(),
       )
     );
   } catch {
@@ -284,78 +313,75 @@ async function isRecentSearchTerm(term: string) {
 }
 
 function normalizeCacheOption(value?: string) {
-  const normalized = value ? cleanRecallSearchTerm(value) : '';
-  return /^(unknown|unclear|none|null)$/i.test(normalized) ? '' : normalized;
+  const normalized = value ? cleanRecallSearchTerm(value) : "";
+  return /^(unknown|unclear|none|null)$/i.test(normalized) ? "" : normalized;
 }
 
-function cacheKey(
-  term: string,
-  options: FdaRecallSearchOptions,
-) {
+function cacheKey(term: string, options: FdaRecallSearchOptions) {
   const brand = normalizeCacheOption(options.brand).toLowerCase();
   const productType = normalizeCacheOption(options.productType).toLowerCase();
-  const optionIdentity = [brand, productType].filter(Boolean).join('|');
-  const identity = [
-    term.toLowerCase(),
-    optionIdentity,
-  ]
+  const optionIdentity = [brand, productType].filter(Boolean).join("|");
+  const identity = [term.toLowerCase(), optionIdentity]
     .filter(Boolean)
-    .join('|');
+    .join("|");
   return `${CACHE_PREFIX}v${RECALL_SEARCH_QUERY_VERSION}/${encodeURIComponent(identity)}`;
 }
 
 function messageFromApiError(error: unknown) {
-  if (!error || typeof error !== 'object') return null;
+  if (!error || typeof error !== "object") return null;
   const data = (error as { data?: unknown }).data;
-  if (!data || typeof data !== 'object') return null;
+  if (!data || typeof data !== "object") return null;
   const message = (data as { message?: unknown }).message;
-  return typeof message === 'string' && message.trim() ? message.trim() : null;
+  return typeof message === "string" && message.trim() ? message.trim() : null;
 }
 
 function formatRecallSearchError(error: unknown) {
   const apiMessage = messageFromApiError(error);
-  if (apiMessage?.includes('FDA API is unreachable')) {
-    return 'FDA API is unreachable right now. Check your connection and try again.';
+  if (apiMessage?.includes("FDA API is unreachable")) {
+    return "FDA API is unreachable right now. Check your connection and try again.";
   }
-  if (apiMessage?.includes('FDA API returned an error')) {
+  if (apiMessage?.includes("FDA API returned an error")) {
     return apiMessage;
   }
-  if (apiMessage?.includes('FDA API configuration')) {
+  if (apiMessage?.includes("FDA API configuration")) {
     return apiMessage;
   }
 
-  const message = error instanceof Error ? error.message : '';
-  if (message.startsWith('FDA API ')) {
+  const message = error instanceof Error ? error.message : "";
+  if (message.startsWith("FDA API ")) {
     return message;
   }
-  if (/network request failed|failed to fetch|fetch failed|timeout/i.test(message)) {
-    return 'FDA API is unreachable right now. Check your connection and try again.';
+  if (
+    /network request failed|failed to fetch|fetch failed|timeout/i.test(message)
+  ) {
+    return "FDA API is unreachable right now. Check your connection and try again.";
   }
-  return 'Recall data is unavailable right now. Please try again.';
+  return "Recall data is unavailable right now. Please try again.";
 }
 
 function getRecallSearchErrorDiagnostics(error: unknown) {
-  const details = error && typeof error === 'object'
-    ? (error as {
-        name?: unknown;
-        message?: unknown;
-        status?: unknown;
-        statusCode?: unknown;
-        response?: { status?: unknown };
-      })
-    : null;
+  const details =
+    error && typeof error === "object"
+      ? (error as {
+          name?: unknown;
+          message?: unknown;
+          status?: unknown;
+          statusCode?: unknown;
+          response?: { status?: unknown };
+        })
+      : null;
   const rawMessage =
-    typeof details?.message === 'string'
+    typeof details?.message === "string"
       ? details.message
       : error instanceof Error
         ? error.message
         : String(error);
   const message = rawMessage
-    .replace(/([?&]api_key=)[^&\s]*/gi, '$1[REDACTED]')
-    .replace(/("api_key"\s*:\s*")[^"]+(")/gi, '$1[REDACTED]$2');
+    .replace(/([?&]api_key=)[^&\s]*/gi, "$1[REDACTED]")
+    .replace(/("api_key"\s*:\s*")[^"]+(")/gi, "$1[REDACTED]$2");
 
   return {
-    name: typeof details?.name === 'string' ? details.name : 'UnknownError',
+    name: typeof details?.name === "string" ? details.name : "UnknownError",
     message,
     status:
       details?.status ??
@@ -368,7 +394,9 @@ function getRecallSearchErrorDiagnostics(error: unknown) {
 async function readCachedSearch(key: string): Promise<CachedSearch | null> {
   try {
     const cached = await AsyncStorage.getItem(key);
-    const normalized = cached ? normalizeCachedSearch(JSON.parse(cached)) : null;
+    const normalized = cached
+      ? normalizeCachedSearch(JSON.parse(cached))
+      : null;
     return normalized && isRecallSearchCacheFresh(normalized.lastUpdated)
       ? normalized
       : null;
@@ -382,7 +410,7 @@ async function saveSearch(key: string, term: string, value: CachedSearch) {
     const indexValue = await AsyncStorage.getItem(CACHE_INDEX_KEY);
     const parsedIndex = indexValue ? JSON.parse(indexValue) : [];
     const previousTerms = Array.isArray(parsedIndex)
-      ? parsedIndex.filter((item): item is string => typeof item === 'string')
+      ? parsedIndex.filter((item): item is string => typeof item === "string")
       : [];
     const nextTerms = [
       term.toLowerCase(),
@@ -407,8 +435,12 @@ export async function searchFoodRecalls(
   onNewsDiagnostics?.(emptyNewsDiagnostics());
   const normalizedTerm = cleanRecallSearchTerm(term);
   if (!normalizedTerm) {
-    console.log('[RecallNews] search stopped after empty-term guard', { term });
-    return { recalls: [], lastUpdated: new Date().toISOString(), fromCache: false };
+    console.log("[RecallNews] search stopped after empty-term guard", { term });
+    return {
+      recalls: [],
+      lastUpdated: new Date().toISOString(),
+      fromCache: false,
+    };
   }
   const key = cacheKey(normalizedTerm, options);
   const cached = await readCachedSearch(key);
@@ -433,8 +465,8 @@ export async function searchFoodRecalls(
     : false;
   const cachedDiagnosticsAvailable = Boolean(
     cached?.newsDiagnostics?.requestUrl &&
-      typeof cached.newsDiagnostics.httpStatus === 'number' &&
-      typeof cached.newsDiagnostics.rawArticleCount === 'number',
+      typeof cached.newsDiagnostics.httpStatus === "number" &&
+      typeof cached.newsDiagnostics.rawArticleCount === "number",
   );
   const shouldFetchCachedNews = cached
     ? shouldFetchCachedRecallNews(
@@ -445,7 +477,7 @@ export async function searchFoodRecalls(
         cachedDiagnosticsAvailable,
       )
     : false;
-  console.log('[RecallNews] cache check completed', {
+  console.log("[RecallNews] cache check completed", {
     term,
     normalizedTerm,
     cacheHit: Boolean(cached),
@@ -453,12 +485,10 @@ export async function searchFoodRecalls(
       ? {
           lastUpdated: cached.lastUpdated,
           recentNewsArticleCount: cachedNewsArticleCount,
-          recentNews: (cached.recentNews ?? [])
-            .slice(0, 3)
-            .map((article) => ({
-              title: article.title,
-              publishedAt: article.publishedAt,
-            })),
+          recentNews: (cached.recentNews ?? []).slice(0, 3).map((article) => ({
+            title: article.title,
+            publishedAt: article.publishedAt,
+          })),
           visibleRecentNewsArticleCount: filterRecentNews(
             cached.recentNews ?? [],
           ).length,
@@ -474,13 +504,13 @@ export async function searchFoodRecalls(
     shouldFetchCachedNews,
   });
   if (cached) {
-    console.log('[RecallSearch] fresh cache hit', {
+    console.log("[RecallSearch] fresh cache hit", {
       term: normalizedTerm,
       ageMs: Math.max(0, Date.now() - Date.parse(cached.lastUpdated)),
       ttlMs: RECALL_SEARCH_CACHE_TTL_MS,
     });
     if (isRecentTermWithEmptyNews) {
-      console.log('[RecallSearch] bypassing empty news cache for recent term', {
+      console.log("[RecallSearch] bypassing empty news cache for recent term", {
         term: normalizedTerm,
         cachedNewsArticleCount,
         visibleCachedNewsArticleCount,
@@ -488,20 +518,24 @@ export async function searchFoodRecalls(
     }
     if (shouldFetchCachedNews) {
       const reason = isRecentTermWithEmptyNews
-        ? 'recent-empty-cache-bypass'
+        ? "recent-empty-cache-bypass"
         : shouldRefreshCachedNews
-          ? 'cached-news-refresh'
-          : 'missing-cached-diagnostics';
-      const news = await searchRecentRecallNews(normalizedTerm, onNewsDiagnostics, {
-        reason,
-        cacheHit: true,
-        cachedNewsArticleCount,
-        visibleCachedNewsArticleCount,
-        isRecentSearchTerm: recentSearchTerm,
-        bypassEmptyNewsCache: isRecentTermWithEmptyNews,
-        shouldRefreshCachedNews,
-        cachedDiagnosticsAvailable,
-      });
+          ? "cached-news-refresh"
+          : "missing-cached-diagnostics";
+      const news = await searchRecentRecallNews(
+        normalizedTerm,
+        onNewsDiagnostics,
+        {
+          reason,
+          cacheHit: true,
+          cachedNewsArticleCount,
+          visibleCachedNewsArticleCount,
+          isRecentSearchTerm: recentSearchTerm,
+          bypassEmptyNewsCache: isRecentTermWithEmptyNews,
+          shouldRefreshCachedNews,
+          cachedDiagnosticsAvailable,
+        },
+      );
       const refreshedCache = {
         ...cached,
         recentNews: news.articles,
@@ -520,9 +554,12 @@ export async function searchFoodRecalls(
   }
 
   try {
-    console.log('[RecallNews] no cached search; starting live FDA and news requests', {
-      term: normalizedTerm,
-    });
+    console.log(
+      "[RecallNews] no cached search; starting live FDA and news requests",
+      {
+        term: normalizedTerm,
+      },
+    );
     let recalls: FoodRecall[];
     let recentNews: RecallNewsArticle[] = [];
     let newsUnavailable = true;
@@ -532,24 +569,27 @@ export async function searchFoodRecalls(
     const [fdaResult, newsResult] = await Promise.allSettled([
       searchFdaRecalls(normalizedTerm, options),
       searchRecentRecallNews(normalizedTerm, onNewsDiagnostics, {
-        reason: 'cache-miss',
+        reason: "cache-miss",
         cacheHit: false,
       }),
     ]);
-    if (newsResult.status === 'fulfilled') {
+    if (newsResult.status === "fulfilled") {
       recentNews = newsResult.value.articles;
       newsUnavailable = newsResult.value.unavailable;
       newsDiagnostics = newsResult.value.diagnostics;
     }
 
-    if (fdaResult.status === 'rejected') {
+    if (fdaResult.status === "rejected") {
       if (newsUnavailable) throw fdaResult.reason;
       recalls = [];
       fdaUnavailable = true;
-      console.warn('[RecallSearch] FDA unavailable; showing recent news mentions', {
-        term: normalizedTerm,
-        articleCount: recentNews.length,
-      });
+      console.warn(
+        "[RecallSearch] FDA unavailable; showing recent news mentions",
+        {
+          term: normalizedTerm,
+          articleCount: recentNews.length,
+        },
+      );
     } else {
       recalls = fdaResult.value;
     }
@@ -575,7 +615,7 @@ export async function searchFoodRecalls(
       ...getRecallSearchErrorDiagnostics(error),
     };
 
-    console.error('[RecallSearch] live lookup failed', diagnostics);
+    console.error("[RecallSearch] live lookup failed", diagnostics);
     throw new Error(formatRecallSearchError(error));
   }
 }
@@ -584,47 +624,41 @@ export async function searchBarcodeFoodRecalls(
   product: OpenFoodFactsProduct,
   barcode: string,
   onNewsDiagnostics?: NewsDiagnosticsListener,
+  onNewsLoaded?: (newsData: { articles: any[]; unavailable: boolean }) => void,
 ): Promise<RecallSearchResult> {
-  const productBrand = cleanRecallSearchTerm(product.brand ?? '');
+  const productBrand = cleanRecallSearchTerm(product.brand ?? "");
   const productName = cleanRecallSearchTerm(product.name);
-  const productIdentity = cleanRecallSearchTerm([productBrand, productName].filter(Boolean).join(' '));
+  const productIdentity = cleanRecallSearchTerm(
+    [productBrand, productName].filter(Boolean).join(" "),
+  );
+
   onNewsDiagnostics?.(emptyNewsDiagnostics());
+
   if (!cleanRecallSearchTerm(barcode)) {
-    return { recalls: [], relatedRecalls: [], lastUpdated: new Date().toISOString(), fromCache: false };
-  }
-
-  const [fdaResult, newsResult] = await Promise.allSettled([
-    searchFdaBarcodeRecalls(product.name, barcode, { brand: product.brand }),
-    productIdentity
-      ? searchRecentRecallNews(productIdentity, onNewsDiagnostics, {
-          reason: 'barcode-scan',
-          cacheHit: false,
-            brand: productBrand,
-            productName,
-        })
-      : Promise.resolve({
-          articles: [],
-          unavailable: true,
-          diagnostics: emptyNewsDiagnostics(),
-        }),
-  ]);
-
-  const news =
-    newsResult.status === 'fulfilled'
-      ? newsResult.value
-      : {
-          articles: [],
-          unavailable: true,
-          diagnostics: emptyNewsDiagnostics(),
-        };
-  if (fdaResult.status === 'rejected') {
-    if (news.unavailable) throw new Error(formatRecallSearchError(fdaResult.reason));
     return {
       recalls: [],
       relatedRecalls: [],
-      recentNews: news.articles,
-      newsUnavailable: news.unavailable,
-      newsDiagnostics: news.diagnostics,
+      recentNews: [],
+      newsUnavailable: false,
+      lastUpdated: new Date().toISOString(),
+      fromCache: false,
+      isProduceSearch: false,
+    };
+  }
+
+  // 1. FETCH FDA DATA INSTANTLY
+  let fdaResult;
+  try {
+    fdaResult = await searchFdaBarcodeRecalls(product.name, barcode, {
+      brand: product.brand,
+    });
+  } catch (error) {
+    // Return error state if FDA fails
+    return {
+      recalls: [],
+      relatedRecalls: [],
+      recentNews: [],
+      newsUnavailable: false,
       lastUpdated: new Date().toISOString(),
       fromCache: false,
       isProduceSearch: false,
@@ -632,12 +666,33 @@ export async function searchBarcodeFoodRecalls(
     };
   }
 
+  // 2. FETCH NEWS IN THE BACKGROUND (DO NOT AWAIT THIS)
+  if (productIdentity && onNewsLoaded) {
+    searchRecentRecallNews(productIdentity, onNewsDiagnostics, {
+      reason: "barcode-scan",
+      cacheHit: false,
+      brand: productBrand,
+      productName,
+    })
+      .then((newsResult) => {
+        // When the slow AI finally finishes, trigger the callback
+        onNewsLoaded({
+          articles: newsResult.articles,
+          unavailable: newsResult.unavailable,
+        });
+      })
+      .catch((error) => {
+        console.error("News search failed", error);
+        onNewsLoaded({ articles: [], unavailable: true });
+      });
+  }
+
+  // 3. RETURN THE FAST FDA DATA IMMEDIATELY
   return {
-    recalls: fdaResult.value.exactRecalls,
-    relatedRecalls: fdaResult.value.relatedRecalls,
-    recentNews: news.articles,
-    newsUnavailable: news.unavailable,
-    newsDiagnostics: news.diagnostics,
+    recalls: fdaResult.exactRecalls,
+    relatedRecalls: fdaResult.relatedRecalls,
+    recentNews: [], // Will be empty initially, and populated by the callback
+    newsUnavailable: false,
     lastUpdated: new Date().toISOString(),
     fromCache: false,
     isProduceSearch: false,

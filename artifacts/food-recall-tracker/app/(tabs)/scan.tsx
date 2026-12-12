@@ -1,8 +1,12 @@
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import * as Haptics from 'expo-haptics';
-import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  CameraView,
+  useCameraPermissions,
+  type BarcodeScanningResult,
+} from "expo-camera";
+import * as Haptics from "expo-haptics";
+import { Feather } from "@expo/vector-icons";
+import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -12,44 +16,47 @@ import {
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AllergenInsights } from '@/components/AllergenInsights';
-import { FamilyCheck } from '@/components/FamilyCheck';
-import { HealthDietInsights } from '@/components/HealthInsights';
-import { FDA_NOTICES_URL, FdaFreshnessNotice } from '@/components/FdaFreshnessNotice';
-import { PossiblyRelatedRecalls } from '@/components/PossiblyRelatedRecalls';
-import { ProduceRecallVerdict } from '@/components/ProduceRecallVerdict';
-import { RecallCard } from '@/components/RecallCard';
-import { RecallRelevanceNotice } from '@/components/RecallRelevanceNotice';
-import { RecentNewsSection } from '@/components/RecentNewsSection';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AllergenInsights } from "@/components/AllergenInsights";
+import { FamilyCheck } from "@/components/FamilyCheck";
+import { HealthDietInsights } from "@/components/HealthInsights";
+import {
+  FDA_NOTICES_URL,
+  FdaFreshnessNotice,
+} from "@/components/FdaFreshnessNotice";
+import { PossiblyRelatedRecalls } from "@/components/PossiblyRelatedRecalls";
+import { ProduceRecallVerdict } from "@/components/ProduceRecallVerdict";
+import { RecallCard } from "@/components/RecallCard";
+import { RecallRelevanceNotice } from "@/components/RecallRelevanceNotice";
+import { RecentNewsSection } from "@/components/RecentNewsSection";
 import {
   RecallResultPanels,
   RecallResultTabBar,
   useRecallResultSwipe,
   type RecallResultTab,
-} from '@/components/RecallResultTabBar';
-import { useColors } from '@/hooks/useColors';
+} from "@/components/RecallResultTabBar";
+import { useColors } from "@/hooks/useColors";
 import {
   clearOpenFoodFactsBarcodeCache,
   lookupOpenFoodFactsProduct,
   searchBarcodeFoodRecalls,
-} from '@/services/recallApi';
+} from "@/services/recallApi";
 import {
   SCAN_NO_DETECTION_LOG_DELAY_MS,
   SCAN_STEADY_HINT_DELAY_MS,
   SCANNER_BARCODE_TYPES,
   shouldLogNoDetectionWarning,
-} from '@/services/barcodeScanner';
+} from "@/services/barcodeScanner";
 import type {
   FoodRecall,
   OpenFoodFactsProduct,
   RecallSearchResult,
-} from '@/types/recall';
+} from "@/types/recall";
 
-type ScanState = 'ready' | 'checking' | 'verdict' | 'error';
-type VerdictKind = 'safe' | 'recalled' | 'not-found';
-type RecallCheckStatus = 'checking' | 'available' | 'unavailable';
+type ScanState = "ready" | "checking" | "verdict" | "error";
+type VerdictKind = "safe" | "recalled" | "not-found";
+type RecallCheckStatus = "checking" | "available" | "unavailable";
 
 interface ScanVerdict {
   attemptId: number;
@@ -61,8 +68,10 @@ interface ScanVerdict {
 }
 
 function triggerScanSuccessHaptic() {
-  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch((error) => {
-    console.warn('[Barcode] Haptic feedback failed', {
+  void Haptics.notificationAsync(
+    Haptics.NotificationFeedbackType.Success,
+  ).catch((error) => {
+    console.warn("[Barcode] Haptic feedback failed", {
       error: error instanceof Error ? error.message : String(error),
     });
   });
@@ -74,7 +83,7 @@ export default function ScanScreen() {
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
-  const [scanState, setScanState] = useState<ScanState>('checking');
+  const [scanState, setScanState] = useState<ScanState>("checking");
   const [scanAttemptId, setScanAttemptId] = useState(0);
   const [cameraReady, setCameraReady] = useState(false);
   const [showSteadyHint, setShowSteadyHint] = useState(false);
@@ -84,8 +93,11 @@ export default function ScanScreen() {
   const cameraReadyAtRef = useRef<number | null>(null);
   const scanLocked = useRef(false);
   const detectionCallbackCountRef = useRef(0);
-  const noDetectionWarningTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const topPadding = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
+  const noDetectionWarningTimeoutRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
+  const topPadding =
+    Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top;
 
   const clearNoDetectionWarningTimeout = useCallback(() => {
     if (noDetectionWarningTimeoutRef.current === null) return;
@@ -103,26 +115,32 @@ export default function ScanScreen() {
     setScanAttemptId(attemptId);
     setCameraReady(false);
     setShowSteadyHint(false);
-    setScanState('checking');
+    setScanState("checking");
     setVerdict(null);
     setErrorMessage(null);
-    console.info('[Barcode] Scan attempt started; clearing cached barcode results', { attemptId });
+    console.info(
+      "[Barcode] Scan attempt started; clearing cached barcode results",
+      { attemptId },
+    );
     void clearOpenFoodFactsBarcodeCache()
       .then((removedCount) => {
         if (attemptId !== scanAttemptCounter.current) return;
-        console.info('[Barcode] Barcode cache cleared before camera opens', {
+        console.info("[Barcode] Barcode cache cleared before camera opens", {
           attemptId,
           removedCount,
         });
-        setScanState('ready');
+        setScanState("ready");
       })
       .catch((error) => {
         if (attemptId !== scanAttemptCounter.current) return;
-        console.error('[Barcode] Barcode cache clearing failed; fresh lookup will bypass cache', {
-          attemptId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        setScanState('ready');
+        console.error(
+          "[Barcode] Barcode cache clearing failed; fresh lookup will bypass cache",
+          {
+            attemptId,
+            error: error instanceof Error ? error.message : String(error),
+          },
+        );
+        setScanState("ready");
       });
   }, [clearNoDetectionWarningTimeout]);
 
@@ -136,14 +154,16 @@ export default function ScanScreen() {
         cameraReadyAtRef.current = null;
         setCameraReady(false);
         clearNoDetectionWarningTimeout();
-        console.info('[Barcode] Scan attempt left', { attemptId: endedAttemptId });
+        console.info("[Barcode] Scan attempt left", {
+          attemptId: endedAttemptId,
+        });
       };
     }, [clearNoDetectionWarningTimeout, startNewScanAttempt]),
   );
 
   useEffect(() => {
     if (!permission) return;
-    console.info('[Barcode] Camera permission state', {
+    console.info("[Barcode] Camera permission state", {
       granted: permission.granted,
       status: permission.status,
       canAskAgain: permission.canAskAgain,
@@ -151,20 +171,26 @@ export default function ScanScreen() {
   }, [permission?.granted, permission?.status, permission?.canAskAgain]);
 
   useEffect(() => {
-    if (!isFocused || !permission?.granted || scanState !== 'ready') return;
-    console.info('[Barcode] Camera view mounted; waiting for barcode', {
+    if (!isFocused || !permission?.granted || scanState !== "ready") return;
+    console.info("[Barcode] Camera view mounted; waiting for barcode", {
       attemptId: scanAttemptId,
-      barcodeTypes: ['upc_a', 'upc_e', 'ean13', 'ean8'],
+      barcodeTypes: ["upc_a", "upc_e", "ean13", "ean8"],
     });
   }, [isFocused, permission?.granted, scanAttemptId, scanState]);
 
   useEffect(() => {
-    if (!isFocused || !permission?.granted || scanState !== 'ready' || !cameraReady) return;
+    if (
+      !isFocused ||
+      !permission?.granted ||
+      scanState !== "ready" ||
+      !cameraReady
+    )
+      return;
     setShowSteadyHint(false);
     const hintTimeout = setTimeout(() => {
       if (scanAttemptId !== scanAttemptCounter.current) return;
       setShowSteadyHint(true);
-      console.info('[Barcode] Steadying hint displayed after no detection', {
+      console.info("[Barcode] Steadying hint displayed after no detection", {
         attemptId: scanAttemptId,
         waitMs: SCAN_STEADY_HINT_DELAY_MS,
       });
@@ -183,7 +209,7 @@ export default function ScanScreen() {
       ) {
         return;
       }
-      console.warn('[Barcode] No barcode detected after waiting', {
+      console.warn("[Barcode] No barcode detected after waiting", {
         attemptId: scanAttemptId,
         waitMs: SCAN_NO_DETECTION_LOG_DELAY_MS,
         barcodeTypes: SCANNER_BARCODE_TYPES,
@@ -205,18 +231,18 @@ export default function ScanScreen() {
   useEffect(() => {
     if (
       !isFocused ||
-      scanState !== 'verdict' ||
+      scanState !== "verdict" ||
       !verdict ||
       verdict.attemptId !== scanAttemptId ||
       verdict.attemptId !== scanAttemptCounter.current
     ) {
       return;
     }
-    console.info('[Barcode] Result displayed', {
+    console.info("[Barcode] Result displayed", {
       attemptId: verdict.attemptId,
       barcode: verdict.barcode,
       productName: verdict.product?.name ?? null,
-      recallCheckStatus: verdict.recallCheckStatus ?? 'available',
+      recallCheckStatus: verdict.recallCheckStatus ?? "available",
       result: verdict.kind,
     });
   }, [isFocused, scanAttemptId, scanState, verdict]);
@@ -227,7 +253,7 @@ export default function ScanScreen() {
     const { data, raw, type } = result;
     const callbackSequence = ++detectionCallbackCountRef.current;
     const cameraReadyAt = cameraReadyAtRef.current;
-    console.info('[Barcode] Barcode detection callback', {
+    console.info("[Barcode] Barcode detection callback", {
       attemptId: scanAttemptId,
       callbackSequence,
       rawBarcode: data,
@@ -237,7 +263,7 @@ export default function ScanScreen() {
         cameraReadyAt === null ? null : Date.now() - cameraReadyAt,
     });
     if (scanAttemptId !== scanAttemptCounter.current) {
-      console.info('[Barcode] Detection from inactive scan attempt ignored', {
+      console.info("[Barcode] Detection from inactive scan attempt ignored", {
         eventAttemptId: scanAttemptId,
         activeAttemptId: scanAttemptCounter.current,
         rawBarcode: data,
@@ -246,8 +272,8 @@ export default function ScanScreen() {
       return;
     }
     clearNoDetectionWarningTimeout();
-    if (typeof data !== 'string' || !data.trim()) {
-      console.error('[Barcode] Empty barcode detected', {
+    if (typeof data !== "string" || !data.trim()) {
+      console.error("[Barcode] Empty barcode detected", {
         attemptId: scanAttemptId,
         rawBarcode: data,
         rawPayload: raw ?? null,
@@ -256,7 +282,7 @@ export default function ScanScreen() {
       return;
     }
     if (scanLocked.current) {
-      console.info('[Barcode] Duplicate barcode detection ignored', {
+      console.info("[Barcode] Duplicate barcode detection ignored", {
         attemptId: scanAttemptId,
         rawBarcode: data,
         rawPayload: raw ?? null,
@@ -266,7 +292,7 @@ export default function ScanScreen() {
     }
     scanLocked.current = true;
     const barcode = data.trim();
-    console.info('[Barcode] Barcode detected', {
+    console.info("[Barcode] Barcode detected", {
       attemptId: scanAttemptId,
       rawBarcode: data,
       rawPayload: raw ?? null,
@@ -276,26 +302,28 @@ export default function ScanScreen() {
     triggerScanSuccessHaptic();
     setCameraReady(false);
     setShowSteadyHint(false);
-    setScanState('checking');
+    setScanState("checking");
     setVerdict(null);
     setErrorMessage(null);
 
     try {
       const lookupStartedAt = Date.now();
-      console.info('[Barcode] Open Food Facts lookup started', {
+      console.info("[Barcode] Open Food Facts lookup started", {
         attemptId: scanAttemptId,
         barcode,
       });
-      const product = await lookupOpenFoodFactsProduct(barcode, { forceRefresh: true });
+      const product = await lookupOpenFoodFactsProduct(barcode, {
+        forceRefresh: true,
+      });
       if (scanAttemptId !== scanAttemptCounter.current) {
-        console.info('[Barcode] Stale product lookup result ignored', {
+        console.info("[Barcode] Stale product lookup result ignored", {
           attemptId: scanAttemptId,
           activeAttemptId: scanAttemptCounter.current,
           barcode,
         });
         return;
       }
-      console.info('[Barcode] Open Food Facts lookup completed', {
+      console.info("[Barcode] Open Food Facts lookup completed", {
         attemptId: scanAttemptId,
         barcode,
         found: Boolean(product),
@@ -306,72 +334,89 @@ export default function ScanScreen() {
         hasAllergenData: Boolean(product?.allergens),
       });
       if (!product) {
-        console.info('[Barcode] Result displayed', {
+        console.info("[Barcode] Result displayed", {
           attemptId: scanAttemptId,
           barcode,
           productName: null,
-          recallCheckStatus: 'not-run',
-          result: 'not-found',
+          recallCheckStatus: "not-run",
+          result: "not-found",
         });
-        setVerdict({ attemptId: scanAttemptId, kind: 'not-found', barcode });
+        setVerdict({ attemptId: scanAttemptId, kind: "not-found", barcode });
         triggerScanSuccessHaptic();
-        setScanState('verdict');
+        setScanState("verdict");
         return;
       }
 
       setVerdict({
         attemptId: scanAttemptId,
-        kind: 'safe',
+        kind: "safe",
         barcode,
         product,
-        recallCheckStatus: 'checking',
+        recallCheckStatus: "checking",
       });
-      setScanState('verdict');
+      setScanState("verdict");
 
       try {
-        console.info('[Barcode] FDA search started', {
+        console.info("[Barcode] FDA search started", {
           attemptId: scanAttemptId,
           barcode,
           productName: product.name,
           brand: product.brand,
         });
         const recallStartedAt = Date.now();
-        const recallResult = await searchBarcodeFoodRecalls(product, barcode);
+        const recallResult = await searchBarcodeFoodRecalls(
+          product,
+          barcode,
+          undefined,
+          (newsData: { articles: any[]; unavailable: boolean }) => {
+            setVerdict((prev: any) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                recallResult: {
+                  ...prev.recallResult,
+                  recentNews: newsData.articles,
+                  newsUnavailable: newsData.unavailable,
+                },
+              };
+            });
+          },
+        );
         if (scanAttemptId !== scanAttemptCounter.current) {
-          console.info('[Barcode] Stale FDA lookup result ignored', {
+          console.info("[Barcode] Stale FDA lookup result ignored", {
             attemptId: scanAttemptId,
             activeAttemptId: scanAttemptCounter.current,
             barcode,
           });
           return;
         }
-        console.info('[Barcode] FDA search completed', {
+        console.info("[Barcode] FDA search completed", {
           attemptId: scanAttemptId,
           barcode,
           productName: product.name,
           recallCount: recallResult.recalls.length,
-              possiblyRelatedCount: recallResult.relatedRecalls?.length ?? 0,
+          possiblyRelatedCount: recallResult.relatedRecalls?.length ?? 0,
           elapsedMs: Date.now() - recallStartedAt,
           fromCache: recallResult.fromCache,
         });
         setVerdict({
           attemptId: scanAttemptId,
-          kind: recallResult.recalls.length > 0 ? 'recalled' : 'safe',
+          kind: recallResult.recalls.length > 0 ? "recalled" : "safe",
           barcode,
           product,
           recallResult,
-          recallCheckStatus: 'available',
+          recallCheckStatus: "available",
         });
       } catch (error) {
         if (scanAttemptId !== scanAttemptCounter.current) {
-          console.info('[Barcode] Stale FDA lookup error ignored', {
+          console.info("[Barcode] Stale FDA lookup error ignored", {
             attemptId: scanAttemptId,
             activeAttemptId: scanAttemptCounter.current,
             barcode,
           });
           return;
         }
-        console.info('[Barcode] FDA recall lookup failed', {
+        console.info("[Barcode] FDA recall lookup failed", {
           attemptId: scanAttemptId,
           barcode,
           productName: product.name,
@@ -380,16 +425,16 @@ export default function ScanScreen() {
         });
         setVerdict({
           attemptId: scanAttemptId,
-          kind: 'safe',
+          kind: "safe",
           barcode,
           product,
-          recallCheckStatus: 'unavailable',
+          recallCheckStatus: "unavailable",
         });
       }
       triggerScanSuccessHaptic();
     } catch (error) {
       if (scanAttemptId !== scanAttemptCounter.current) {
-        console.info('[Barcode] Stale scan error ignored', {
+        console.info("[Barcode] Stale scan error ignored", {
           attemptId: scanAttemptId,
           activeAttemptId: scanAttemptCounter.current,
           barcode,
@@ -400,15 +445,15 @@ export default function ScanScreen() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'We could not look up this barcode. Please try again.',
+          : "We could not look up this barcode. Please try again.",
       );
-      console.error('[Barcode] Scan flow failed', {
+      console.error("[Barcode] Scan flow failed", {
         attemptId: scanAttemptId,
         barcode,
-        stage: 'Open Food Facts lookup',
+        stage: "Open Food Facts lookup",
         error: error instanceof Error ? error.message : String(error),
       });
-      setScanState('error');
+      setScanState("error");
       scanLocked.current = false;
     }
   };
@@ -428,7 +473,8 @@ export default function ScanScreen() {
   }
 
   if (!permission.granted) {
-    const canOpenSettings = permission.status === 'denied' && !permission.canAskAgain;
+    const canOpenSettings =
+      permission.status === "denied" && !permission.canAskAgain;
     return (
       <StatusScreen
         icon="camera-off"
@@ -440,21 +486,22 @@ export default function ScanScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={() => {
-            if (canOpenSettings && Platform.OS !== 'web') {
+            if (canOpenSettings && Platform.OS !== "web") {
               void Linking.openSettings();
             } else {
-              console.info('[Barcode] Camera permission requested');
+              console.info("[Barcode] Camera permission requested");
               void requestPermission()
                 .then((result) => {
-                  console.info('[Barcode] Camera permission response', {
+                  console.info("[Barcode] Camera permission response", {
                     granted: result.granted,
                     status: result.status,
                     canAskAgain: result.canAskAgain,
                   });
                 })
                 .catch((error) => {
-                  console.info('[Barcode] Camera permission request failed', {
-                    error: error instanceof Error ? error.message : String(error),
+                  console.info("[Barcode] Camera permission request failed", {
+                    error:
+                      error instanceof Error ? error.message : String(error),
                   });
                 });
             }
@@ -465,12 +512,21 @@ export default function ScanScreen() {
           ]}
           testID="camera-permission-button"
         >
-          <Feather name={canOpenSettings ? 'settings' : 'camera'} size={18} color={colors.primaryForeground} />
-          <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>
-            {canOpenSettings ? 'Open Settings' : 'Allow Camera Access'}
+          <Feather
+            name={canOpenSettings ? "settings" : "camera"}
+            size={18}
+            color={colors.primaryForeground}
+          />
+          <Text
+            style={[
+              styles.primaryButtonText,
+              { color: colors.primaryForeground },
+            ]}
+          >
+            {canOpenSettings ? "Open Settings" : "Allow Camera Access"}
           </Text>
         </Pressable>
-        <ManualSearchButton colors={colors} onPress={() => router.push('/')} />
+        <ManualSearchButton colors={colors} onPress={() => router.push("/")} />
       </StatusScreen>
     );
   }
@@ -486,18 +542,25 @@ export default function ScanScreen() {
       >
         <View style={styles.headingRow}>
           <View>
-            <Text style={[styles.eyebrow, { color: colors.primary }]}>PRODUCT CHECK</Text>
-            <Text style={[styles.title, { color: colors.foreground }]}>Scan a product</Text>
+            <Text style={[styles.eyebrow, { color: colors.primary }]}>
+              PRODUCT CHECK
+            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>
+              Scan a product
+            </Text>
           </View>
-          <View style={[styles.headingIcon, { backgroundColor: colors.blueSoft }]}>
+          <View
+            style={[styles.headingIcon, { backgroundColor: colors.blueSoft }]}
+          >
             <Feather name="maximize" size={22} color={colors.primary} />
           </View>
         </View>
         <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Hold the barcode inside the frame. We’ll check Open Food Facts, then search active FDA recalls.
+          Hold the barcode inside the frame. We’ll check Open Food Facts, then
+          search active FDA recalls.
         </Text>
 
-        {scanState === 'ready' && isFocused ? (
+        {scanState === "ready" && isFocused ? (
           <View style={styles.cameraShell}>
             <CameraView
               key={scanAttemptId}
@@ -508,10 +571,13 @@ export default function ScanScreen() {
               facing="back"
               onCameraReady={() => {
                 if (scanAttemptId !== scanAttemptCounter.current) {
-                  console.info('[Barcode] Camera ready event from inactive attempt ignored', {
-                    eventAttemptId: scanAttemptId,
-                    activeAttemptId: scanAttemptCounter.current,
-                  });
+                  console.info(
+                    "[Barcode] Camera ready event from inactive attempt ignored",
+                    {
+                      eventAttemptId: scanAttemptId,
+                      activeAttemptId: scanAttemptCounter.current,
+                    },
+                  );
                   return;
                 }
                 const cameraReadyAt = Date.now();
@@ -521,16 +587,19 @@ export default function ScanScreen() {
                 setErrorMessage(null);
                 setShowSteadyHint(false);
                 setCameraReady(true);
-                console.info('[Barcode] Camera opened; barcode scanning started', {
-                  attemptId: scanAttemptId,
-                  cameraReadyAt,
-                  scannerEnabled: true,
-                  staleResultCleared: true,
-                  barcodeTypes: SCANNER_BARCODE_TYPES,
-                });
+                console.info(
+                  "[Barcode] Camera opened; barcode scanning started",
+                  {
+                    attemptId: scanAttemptId,
+                    cameraReadyAt,
+                    scannerEnabled: true,
+                    staleResultCleared: true,
+                    barcodeTypes: SCANNER_BARCODE_TYPES,
+                  },
+                );
               }}
               onMountError={({ message }) => {
-                console.error('[Barcode] Camera mount failed', {
+                console.error("[Barcode] Camera mount failed", {
                   attemptId: scanAttemptId,
                   error: message,
                 });
@@ -540,36 +609,80 @@ export default function ScanScreen() {
             />
             <View pointerEvents="none" style={styles.cameraOverlay}>
               <View style={styles.scanFrame}>
-                <View style={[styles.corner, styles.cornerTopLeft, { borderColor: colors.primary }]} />
-                <View style={[styles.corner, styles.cornerTopRight, { borderColor: colors.primary }]} />
-                <View style={[styles.corner, styles.cornerBottomLeft, { borderColor: colors.primary }]} />
-                <View style={[styles.corner, styles.cornerBottomRight, { borderColor: colors.primary }]} />
+                <View
+                  style={[
+                    styles.corner,
+                    styles.cornerTopLeft,
+                    { borderColor: colors.primary },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.corner,
+                    styles.cornerTopRight,
+                    { borderColor: colors.primary },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.corner,
+                    styles.cornerBottomLeft,
+                    { borderColor: colors.primary },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.corner,
+                    styles.cornerBottomRight,
+                    { borderColor: colors.primary },
+                  ]}
+                />
               </View>
-              <View style={[styles.cameraHint, { backgroundColor: colors.foreground }]}>
-                <Text style={[styles.cameraHintText, { color: colors.primaryForeground }]}>
+              <View
+                style={[
+                  styles.cameraHint,
+                  { backgroundColor: colors.foreground },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.cameraHintText,
+                    { color: colors.primaryForeground },
+                  ]}
+                >
                   {showSteadyHint
-                    ? 'Hold steady and keep the barcode centered'
-                    : 'Point the camera at any barcode'}
+                    ? "Hold steady and keep the barcode centered"
+                    : "Point the camera at any barcode"}
                 </Text>
               </View>
             </View>
           </View>
-        ) : scanState === 'checking' ? (
+        ) : scanState === "checking" ? (
           <CheckingState colors={colors} />
-        ) : scanState === 'error' ? (
+        ) : scanState === "error" ? (
           <ErrorState
             colors={colors}
-            message={errorMessage ?? 'We could not look up this barcode. Please try again.'}
+            message={
+              errorMessage ??
+              "We could not look up this barcode. Please try again."
+            }
             onRetry={resetScan}
           />
         ) : verdict &&
           verdict.attemptId === scanAttemptId &&
           verdict.attemptId === scanAttemptCounter.current ? (
-          <VerdictView verdict={verdict} colors={colors} onScanAgain={resetScan} />
+          <VerdictView
+            verdict={verdict}
+            colors={colors}
+            onScanAgain={resetScan}
+          />
         ) : null}
 
-        {scanState === 'ready' ? (
-          <ManualSearchButton colors={colors} onPress={() => router.push('/')} />
+        {scanState === "ready" ? (
+          <ManualSearchButton
+            colors={colors}
+            onPress={() => router.push("/")}
+          />
         ) : null}
       </ScrollView>
     </View>
@@ -577,7 +690,7 @@ export default function ScanScreen() {
 }
 
 interface StatusScreenProps {
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: React.ComponentProps<typeof Feather>["name"];
   title: string;
   body: string;
   colors: ReturnType<typeof useColors>;
@@ -585,14 +698,30 @@ interface StatusScreenProps {
   children: React.ReactNode;
 }
 
-function StatusScreen({ icon, title, body, colors, topPadding, children }: StatusScreenProps) {
+function StatusScreen({
+  icon,
+  title,
+  body,
+  colors,
+  topPadding,
+  children,
+}: StatusScreenProps) {
   return (
-    <View style={[styles.statusScreen, { backgroundColor: colors.background, paddingTop: topPadding + 52 }]}>
+    <View
+      style={[
+        styles.statusScreen,
+        { backgroundColor: colors.background, paddingTop: topPadding + 52 },
+      ]}
+    >
       <View style={[styles.statusIcon, { backgroundColor: colors.blueSoft }]}>
         <Feather name={icon} size={28} color={colors.primary} />
       </View>
-      <Text style={[styles.statusTitle, { color: colors.foreground }]}>{title}</Text>
-      <Text style={[styles.statusBody, { color: colors.mutedForeground }]}>{body}</Text>
+      <Text style={[styles.statusTitle, { color: colors.foreground }]}>
+        {title}
+      </Text>
+      <Text style={[styles.statusBody, { color: colors.mutedForeground }]}>
+        {body}
+      </Text>
       <View style={styles.statusActions}>{children}</View>
     </View>
   );
@@ -601,8 +730,8 @@ function StatusScreen({ icon, title, body, colors, topPadding, children }: Statu
 function ManualSearchButton({
   colors,
   onPress,
-  label = 'Search by product name',
-  testID = 'manual-search-button',
+  label = "Search by product name",
+  testID = "manual-search-button",
 }: {
   colors: ReturnType<typeof useColors>;
   onPress: () => void;
@@ -613,11 +742,16 @@ function ManualSearchButton({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.secondaryButton, { borderColor: colors.border, opacity: pressed ? 0.65 : 1 }]}
+      style={({ pressed }) => [
+        styles.secondaryButton,
+        { borderColor: colors.border, opacity: pressed ? 0.65 : 1 },
+      ]}
       testID={testID}
     >
       <Feather name="search" size={17} color={colors.primary} />
-      <Text style={[styles.secondaryButtonText, { color: colors.primary }]}>{label}</Text>
+      <Text style={[styles.secondaryButtonText, { color: colors.primary }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -626,7 +760,9 @@ function CheckingState({ colors }: { colors: ReturnType<typeof useColors> }) {
   return (
     <View style={[styles.feedbackCard, { backgroundColor: colors.blueSoft }]}>
       <ActivityIndicator color={colors.primary} size="large" />
-      <Text style={[styles.feedbackTitle, { color: colors.foreground }]}>Checking this product</Text>
+      <Text style={[styles.feedbackTitle, { color: colors.foreground }]}>
+        Checking this product
+      </Text>
       <Text style={[styles.feedbackBody, { color: colors.mutedForeground }]}>
         Looking up the barcode, then checking current FDA recall records.
       </Text>
@@ -646,15 +782,24 @@ function ErrorState({
   return (
     <View style={[styles.feedbackCard, { backgroundColor: colors.dangerSoft }]}>
       <Feather name="alert-circle" size={28} color={colors.destructive} />
-      <Text style={[styles.feedbackTitle, { color: colors.foreground }]}>Couldn’t check this barcode</Text>
-      <Text style={[styles.feedbackBody, { color: colors.mutedForeground }]}>{message}</Text>
+      <Text style={[styles.feedbackTitle, { color: colors.foreground }]}>
+        Couldn’t check this barcode
+      </Text>
+      <Text style={[styles.feedbackBody, { color: colors.mutedForeground }]}>
+        {message}
+      </Text>
       <Pressable
         accessibilityRole="button"
         onPress={onRetry}
-        style={({ pressed }) => [styles.inlineButton, { borderColor: colors.destructive, opacity: pressed ? 0.65 : 1 }]}
+        style={({ pressed }) => [
+          styles.inlineButton,
+          { borderColor: colors.destructive, opacity: pressed ? 0.65 : 1 },
+        ]}
         testID="retry-barcode-button"
       >
-        <Text style={[styles.inlineButtonText, { color: colors.destructive }]}>Try scanning again</Text>
+        <Text style={[styles.inlineButtonText, { color: colors.destructive }]}>
+          Try scanning again
+        </Text>
       </Pressable>
     </View>
   );
@@ -670,30 +815,56 @@ function VerdictView({
   onScanAgain: () => void;
 }) {
   const router = useRouter();
-  const [activeResultTab, setActiveResultTab] = useState<RecallResultTab>('fda');
-  const swipeHandlers = useRecallResultSwipe(activeResultTab, setActiveResultTab);
+  const [activeResultTab, setActiveResultTab] =
+    useState<RecallResultTab>("fda");
+  const swipeHandlers = useRecallResultSwipe(
+    activeResultTab,
+    setActiveResultTab,
+  );
   const productLabel = verdict.product
     ? `${verdict.product.brand} ${verdict.product.name}`.trim()
     : `Barcode ${verdict.barcode}`;
 
-  if (verdict.kind === 'not-found') {
+  if (verdict.kind === "not-found") {
     return (
-      <View style={[styles.verdictStack, { backgroundColor: colors.background }]}>
-        <View style={[styles.verdictCard, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
-          <View style={[styles.verdictIcon, { backgroundColor: colors.warning }]}>
-            <Feather name="help-circle" size={25} color={colors.primaryForeground} />
+      <View
+        style={[styles.verdictStack, { backgroundColor: colors.background }]}
+      >
+        <View
+          style={[
+            styles.verdictCard,
+            {
+              backgroundColor: colors.warningSoft,
+              borderColor: colors.warning,
+            },
+          ]}
+        >
+          <View
+            style={[styles.verdictIcon, { backgroundColor: colors.warning }]}
+          >
+            <Feather
+              name="help-circle"
+              size={25}
+              color={colors.primaryForeground}
+            />
           </View>
-          <Text style={[styles.verdictTitle, { color: colors.foreground }]}>Product Not Found</Text>
-          <Text style={[styles.verdictBody, { color: colors.mutedForeground }]}>
-            We checked this barcode, but this product isn’t in our product database. Try searching by name or taking a photo of the product label.
+          <Text style={[styles.verdictTitle, { color: colors.foreground }]}>
+            Product Not Found
           </Text>
-          <Text style={[styles.barcodeText, { color: colors.mutedForeground }]}>Barcode: {verdict.barcode}</Text>
+          <Text style={[styles.verdictBody, { color: colors.mutedForeground }]}>
+            We checked this barcode, but this product isn’t in our product
+            database. Try searching by name or taking a photo of the product
+            label.
+          </Text>
+          <Text style={[styles.barcodeText, { color: colors.mutedForeground }]}>
+            Barcode: {verdict.barcode}
+          </Text>
           <ManualSearchButton
             colors={colors}
             label="Search manually instead"
             onPress={() =>
               void router.push({
-                pathname: '/',
+                pathname: "/",
                 params: { searchPrefill: verdict.barcode },
               })
             }
@@ -702,7 +873,7 @@ function VerdictView({
           <Pressable
             accessibilityRole="button"
             accessibilityHint="Open the camera or photo library to identify this product with a photo."
-            onPress={() => void router.push('/photo-check')}
+            onPress={() => void router.push("/photo-check")}
             style={({ pressed }) => [
               styles.secondaryButton,
               { borderColor: colors.border, opacity: pressed ? 0.65 : 1 },
@@ -710,30 +881,48 @@ function VerdictView({
             testID="take-product-photo-instead-button"
           >
             <Feather name="camera" size={17} color={colors.primary} />
-            <Text style={[styles.secondaryButtonText, { color: colors.primary }]}>
+            <Text
+              style={[styles.secondaryButtonText, { color: colors.primary }]}
+            >
               Take a photo of the product instead
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="link"
             onPress={() => Linking.openURL(FDA_NOTICES_URL)}
-            style={({ pressed }) => [styles.noticeLink, { opacity: pressed ? 0.65 : 1 }]}
+            style={({ pressed }) => [
+              styles.noticeLink,
+              { opacity: pressed ? 0.65 : 1 },
+            ]}
             testID="fda-notices-link"
           >
-            <Text style={[styles.noticeLinkText, { color: colors.warning }]}>Check FDA.gov notices</Text>
+            <Text style={[styles.noticeLinkText, { color: colors.warning }]}>
+              Check FDA.gov notices
+            </Text>
             <Feather name="external-link" size={15} color={colors.warning} />
           </Pressable>
         </View>
-        <AllergenInsights productName="" productText="" dataAvailable={false} source="barcode" colors={colors} />
-        <HealthDietInsights productName="" productText="" source="barcode" colors={colors} />
+        <AllergenInsights
+          productName=""
+          productText=""
+          dataAvailable={false}
+          source="barcode"
+          colors={colors}
+        />
+        <HealthDietInsights
+          productName=""
+          productText=""
+          source="barcode"
+          colors={colors}
+        />
         <ScanAgainButton colors={colors} onPress={onScanAgain} />
       </View>
     );
   }
 
   const recallResult = verdict.recallResult;
-  const hasRecall = verdict.kind === 'recalled';
-  const recallCheckStatus = verdict.recallCheckStatus ?? 'available';
+  const hasRecall = verdict.kind === "recalled";
+  const recallCheckStatus = verdict.recallCheckStatus ?? "available";
   const recallCards: FoodRecall[] = recallResult?.recalls ?? [];
   const relatedRecalls = recallResult?.relatedRecalls ?? [];
   const produceItem = recallResult?.produceItem ?? productLabel;
@@ -775,43 +964,60 @@ function VerdictView({
           fdaSummary={
             recallCards.length > 0
               ? `${recallCards.length} FDA recall card(s)`
-              : 'produce verdict: No active FDA recalls found'
+              : "produce verdict: No active FDA recalls found"
           }
           newsSummary={
             recentNews.length > 0
-              ? `${recentNews.length} article(s): ${recentNews.map((article) => article.title).join(' | ')}${newsUnavailable ? ' (news source unavailable)' : ''}`
+              ? `${recentNews.length} article(s): ${recentNews.map((article) => article.title).join(" | ")}${newsUnavailable ? " (news source unavailable)" : ""}`
               : newsUnavailable
-                ? 'unavailable state: no news articles received'
-                : 'empty state: No recent news found for this product'
+                ? "unavailable state: no news articles received"
+                : "empty state: No recent news found for this product"
           }
           fdaContent={
             <>
-              <Text style={[styles.recallSectionTitle, { color: colors.foreground }]}>
+              <Text
+                style={[
+                  styles.recallSectionTitle,
+                  { color: colors.foreground },
+                ]}
+              >
                 Official FDA Recalls
               </Text>
-              <ProduceRecallVerdict item={produceItem} hasDirectRecall={recallCards.length > 0} />
+              <ProduceRecallVerdict
+                item={produceItem}
+                hasDirectRecall={recallCards.length > 0}
+              />
               {recallCards.map((recall, index) => (
                 <RecallCard
                   key={`${recall.recallNumber ?? recall.productDescription}-${index}`}
                   recall={recall}
                 />
               ))}
-              <PossiblyRelatedRecalls item={produceItem} recalls={relatedRecalls} />
+              <PossiblyRelatedRecalls
+                item={produceItem}
+                recalls={relatedRecalls}
+              />
             </>
           }
           newsContent={
-            <RecentNewsSection articles={recentNews} unavailable={newsUnavailable} />
+            <RecentNewsSection
+              articles={recentNews}
+              unavailable={newsUnavailable}
+            />
           }
         />
         <HealthDietInsights
           productName={productLabel}
-          productText={`${verdict.product?.ingredients ?? ''} ${verdict.product?.allergens ?? ''}`}
+          productText={`${verdict.product?.ingredients ?? ""} ${verdict.product?.allergens ?? ""}`}
           product={verdict.product}
           source="barcode"
           colors={colors}
         />
         <ScanAgainButton colors={colors} onPress={onScanAgain} />
-        <SearchByNameButton colors={colors} onPress={() => void router.push('/')} />
+        <SearchByNameButton
+          colors={colors}
+          onPress={() => void router.push("/")}
+        />
       </View>
     );
   }
@@ -847,125 +1053,149 @@ function VerdictView({
         newsUnavailableRaw={newsUnavailableRaw}
         newsUnavailable={newsUnavailable}
         fdaSummary={
-          recallCheckStatus === 'checking'
-            ? 'FDA recall check in progress'
-            : recallCheckStatus === 'unavailable'
-              ? 'FDA recall check unavailable'
+          recallCheckStatus === "checking"
+            ? "FDA recall check in progress"
+            : recallCheckStatus === "unavailable"
+              ? "FDA recall check unavailable"
               : hasRecall
                 ? `${recallCards.length} FDA recall card(s)`
-                : 'empty state: No active recalls for this product'
+                : "empty state: No active recalls for this product"
         }
         newsSummary={
           recentNews.length > 0
-            ? `${recentNews.length} article(s): ${recentNews.map((article) => article.title).join(' | ')}${newsUnavailable ? ' (news source unavailable)' : ''}`
+            ? `${recentNews.length} article(s): ${recentNews.map((article) => article.title).join(" | ")}${newsUnavailable ? " (news source unavailable)" : ""}`
             : newsUnavailable
-              ? 'unavailable state: no news articles received'
-              : 'empty state: No recent news found for this product'
+              ? "unavailable state: no news articles received"
+              : "empty state: No recent news found for this product"
         }
         fdaContent={
           <>
-          <Text style={[styles.recallSectionTitle, { color: colors.foreground }]}>
-            Official FDA Recalls
-          </Text>
-          <View
-            style={[
-              styles.verdictCard,
-              {
-                backgroundColor:
-                  hasRecall
-                    ? colors.dangerSoft
-                    : recallCheckStatus === 'unavailable' || recallCheckStatus === 'checking'
-                      ? colors.blueSoft
-                      : colors.successSoft,
-                borderColor:
-                  hasRecall
-                    ? colors.destructive
-                    : recallCheckStatus === 'unavailable' || recallCheckStatus === 'checking'
-                      ? colors.primary
-                      : colors.success,
-              },
-            ]}
-          >
+            <Text
+              style={[styles.recallSectionTitle, { color: colors.foreground }]}
+            >
+              Official FDA Recalls
+            </Text>
             <View
               style={[
-                styles.verdictIcon,
+                styles.verdictCard,
                 {
-                  backgroundColor:
-                    hasRecall
-                      ? colors.destructive
-                      : recallCheckStatus === 'unavailable' || recallCheckStatus === 'checking'
-                        ? colors.primary
-                        : colors.success,
+                  backgroundColor: hasRecall
+                    ? colors.dangerSoft
+                    : recallCheckStatus === "unavailable" ||
+                        recallCheckStatus === "checking"
+                      ? colors.blueSoft
+                      : colors.successSoft,
+                  borderColor: hasRecall
+                    ? colors.destructive
+                    : recallCheckStatus === "unavailable" ||
+                        recallCheckStatus === "checking"
+                      ? colors.primary
+                      : colors.success,
                 },
               ]}
             >
-              {recallCheckStatus === 'checking' ? (
-                <ActivityIndicator color={colors.primaryForeground} />
-              ) : (
-                <Feather
-                  name={
-                    hasRecall
-                      ? 'alert-triangle'
-                      : recallCheckStatus === 'unavailable'
-                        ? 'info'
-                        : 'check'
-                  }
-                  size={25}
-                  color={colors.primaryForeground}
-                />
-              )}
-            </View>
-            <Text style={[styles.verdictTitle, { color: colors.foreground }]}>
-              {recallCheckStatus === 'checking'
-                ? 'Checking FDA Recalls'
-                : recallCheckStatus === 'unavailable'
-                  ? 'FDA Recall Check Unavailable'
-                  : hasRecall
-                    ? 'Recall Found'
-                   : 'No Active Recalls for This Product'}
-            </Text>
-            <Text style={[styles.verdictBody, { color: colors.mutedForeground }]}>
-              {recallCheckStatus === 'checking'
-                ? 'The product was found. Checking its name and brand against current FDA recall records.'
-                : recallCheckStatus === 'unavailable'
-                  ? 'The product was found, but FDA recall records could not be checked. This is not confirmation that the product has no recall.'
-                  : hasRecall
-                    ? 'This product matches an active FDA recall. Review the details below and follow the official notice.'
-                    : 'No active FDA recalls were found for this product. Possibly related recalls, if any, are listed below for review.'}
-            </Text>
-            {recallCheckStatus === 'available' && !hasRecall ? <FdaFreshnessNotice colors={colors} /> : null}
-            {recallResult?.fromCache ? (
-              <View style={[styles.savedPill, { backgroundColor: colors.warningSoft }]}>
-                <Feather name="wifi-off" size={13} color={colors.warning} />
-                <Text style={[styles.savedPillText, { color: colors.warning }]}>Showing a saved result</Text>
+              <View
+                style={[
+                  styles.verdictIcon,
+                  {
+                    backgroundColor: hasRecall
+                      ? colors.destructive
+                      : recallCheckStatus === "unavailable" ||
+                          recallCheckStatus === "checking"
+                        ? colors.primary
+                        : colors.success,
+                  },
+                ]}
+              >
+                {recallCheckStatus === "checking" ? (
+                  <ActivityIndicator color={colors.primaryForeground} />
+                ) : (
+                  <Feather
+                    name={
+                      hasRecall
+                        ? "alert-triangle"
+                        : recallCheckStatus === "unavailable"
+                          ? "info"
+                          : "check"
+                    }
+                    size={25}
+                    color={colors.primaryForeground}
+                  />
+                )}
               </View>
-            ) : null}
-          </View>
+              <Text style={[styles.verdictTitle, { color: colors.foreground }]}>
+                {recallCheckStatus === "checking"
+                  ? "Checking FDA Recalls"
+                  : recallCheckStatus === "unavailable"
+                    ? "FDA Recall Check Unavailable"
+                    : hasRecall
+                      ? "Recall Found"
+                      : "No Active Recalls for This Product"}
+              </Text>
+              <Text
+                style={[styles.verdictBody, { color: colors.mutedForeground }]}
+              >
+                {recallCheckStatus === "checking"
+                  ? "The product was found. Checking its name and brand against current FDA recall records."
+                  : recallCheckStatus === "unavailable"
+                    ? "The product was found, but FDA recall records could not be checked. This is not confirmation that the product has no recall."
+                    : hasRecall
+                      ? "This product matches an active FDA recall. Review the details below and follow the official notice."
+                      : "No active FDA recalls were found for this product. Possibly related recalls, if any, are listed below for review."}
+              </Text>
+              {recallCheckStatus === "available" && !hasRecall ? (
+                <FdaFreshnessNotice colors={colors} />
+              ) : null}
+              {recallResult?.fromCache ? (
+                <View
+                  style={[
+                    styles.savedPill,
+                    { backgroundColor: colors.warningSoft },
+                  ]}
+                >
+                  <Feather name="wifi-off" size={13} color={colors.warning} />
+                  <Text
+                    style={[styles.savedPillText, { color: colors.warning }]}
+                  >
+                    Showing a saved result
+                  </Text>
+                </View>
+              ) : null}
+            </View>
 
-          <RecallRelevanceNotice message={recallResult?.relevanceNotice} />
-          {recallCards.map((recall, index) => (
-            <RecallCard
-              key={`${recall.recallNumber ?? recall.productDescription}-${index}`}
-              recall={recall}
+            <RecallRelevanceNotice message={recallResult?.relevanceNotice} />
+            {recallCards.map((recall, index) => (
+              <RecallCard
+                key={`${recall.recallNumber ?? recall.productDescription}-${index}`}
+                recall={recall}
+              />
+            ))}
+
+            <PossiblyRelatedRecalls
+              item={productLabel}
+              recalls={relatedRecalls}
             />
-          ))}
-
-          <PossiblyRelatedRecalls item={productLabel} recalls={relatedRecalls} />
           </>
         }
         newsContent={
-          <RecentNewsSection articles={recentNews} unavailable={newsUnavailable} />
+          <RecentNewsSection
+            articles={recentNews}
+            unavailable={newsUnavailable}
+          />
         }
       />
       <HealthDietInsights
         productName={productLabel}
-        productText={`${verdict.product?.ingredients ?? ''} ${verdict.product?.allergens ?? ''}`}
+        productText={`${verdict.product?.ingredients ?? ""} ${verdict.product?.allergens ?? ""}`}
         product={verdict.product}
         source="barcode"
         colors={colors}
       />
       <ScanAgainButton colors={colors} onPress={onScanAgain} />
-      <SearchByNameButton colors={colors} onPress={() => void router.push('/')} />
+      <SearchByNameButton
+        colors={colors}
+        onPress={() => void router.push("/")}
+      />
     </View>
   );
 }
@@ -990,7 +1220,9 @@ function BarcodeProductIdentityCard({
       <Text style={[styles.productIdentityEyebrow, { color: colors.primary }]}>
         PRODUCT IDENTIFIED
       </Text>
-      <Text style={[styles.productName, { color: colors.foreground }]}>{productLabel}</Text>
+      <Text style={[styles.productName, { color: colors.foreground }]}>
+        {productLabel}
+      </Text>
       <Text style={[styles.barcodeText, { color: colors.mutedForeground }]}>
         Barcode: {barcode}
       </Text>
@@ -999,7 +1231,7 @@ function BarcodeProductIdentityCard({
 }
 
 function buildProductAllergenText(product?: OpenFoodFactsProduct) {
-  return `${product?.ingredients ?? ''} ${product?.allergens ?? ''}`;
+  return `${product?.ingredients ?? ""} ${product?.allergens ?? ""}`;
 }
 
 function hasAllergenData(product?: OpenFoodFactsProduct) {
@@ -1017,11 +1249,18 @@ function ScanAgainButton({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.primaryButton, { backgroundColor: colors.primary, opacity: pressed ? 0.75 : 1 }]}
+      style={({ pressed }) => [
+        styles.primaryButton,
+        { backgroundColor: colors.primary, opacity: pressed ? 0.75 : 1 },
+      ]}
       testID="scan-again-button"
     >
       <Feather name="maximize" size={18} color={colors.primaryForeground} />
-      <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Scan Another Product</Text>
+      <Text
+        style={[styles.primaryButtonText, { color: colors.primaryForeground }]}
+      >
+        Scan Another Product
+      </Text>
     </Pressable>
   );
 }
@@ -1044,7 +1283,9 @@ function SearchByNameButton({
       testID="search-by-name-button"
     >
       <Feather name="search" size={17} color={colors.primary} />
-      <Text style={[styles.searchByNameText, { color: colors.primary }]}>Search by name</Text>
+      <Text style={[styles.searchByNameText, { color: colors.primary }]}>
+        Search by name
+      </Text>
     </Pressable>
   );
 }
@@ -1058,30 +1299,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   headingRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   eyebrow: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 11,
     letterSpacing: 1.4,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 30,
     letterSpacing: -0.6,
     marginTop: 5,
   },
   headingIcon: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 14,
     height: 52,
-    justifyContent: 'center',
+    justifyContent: "center",
     width: 52,
   },
   subtitle: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 15,
     lineHeight: 22,
     maxWidth: 350,
@@ -1089,28 +1330,28 @@ const styles = StyleSheet.create({
   cameraShell: {
     borderRadius: 22,
     height: 420,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   camera: {
     flex: 1,
   },
   cameraOverlay: {
-    alignItems: 'center',
+    alignItems: "center",
     bottom: 0,
-    justifyContent: 'center',
+    justifyContent: "center",
     left: 0,
-    position: 'absolute',
+    position: "absolute",
     right: 0,
     top: 0,
   },
   scanFrame: {
     height: 150,
-    position: 'relative',
+    position: "relative",
     width: 280,
   },
   corner: {
     height: 28,
-    position: 'absolute',
+    position: "absolute",
     width: 28,
   },
   cornerTopLeft: {
@@ -1144,98 +1385,98 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   cameraHintText: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 12,
   },
   statusScreen: {
-    alignItems: 'center',
+    alignItems: "center",
     flex: 1,
     paddingHorizontal: 28,
   },
   statusIcon: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 999,
     height: 76,
-    justifyContent: 'center',
+    justifyContent: "center",
     width: 76,
   },
   statusTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 25,
     marginTop: 22,
-    textAlign: 'center',
+    textAlign: "center",
   },
   statusBody: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 15,
     lineHeight: 23,
     marginTop: 10,
     maxWidth: 320,
-    textAlign: 'center',
+    textAlign: "center",
   },
   statusActions: {
-    alignItems: 'center',
+    alignItems: "center",
     gap: 12,
     marginTop: 28,
-    width: '100%',
+    width: "100%",
   },
   primaryButton: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 14,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 9,
-    justifyContent: 'center',
+    justifyContent: "center",
     minHeight: 54,
     paddingHorizontal: 18,
-    width: '100%',
+    width: "100%",
   },
   primaryButtonText: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 15,
   },
   secondaryButton: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 14,
     borderWidth: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
-    justifyContent: 'center',
+    justifyContent: "center",
     minHeight: 50,
     paddingHorizontal: 16,
-    width: '100%',
+    width: "100%",
   },
   secondaryButtonText: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 14,
   },
   feedbackCard: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 20,
     gap: 10,
     padding: 28,
   },
   feedbackTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 18,
     marginTop: 3,
   },
   feedbackBody: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 14,
     lineHeight: 21,
     maxWidth: 310,
-    textAlign: 'center',
+    textAlign: "center",
   },
   inlineButton: {
     borderRadius: 10,
     borderWidth: 1,
     marginTop: 4,
     minHeight: 44,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: 16,
   },
   inlineButtonText: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 14,
   },
   verdictStack: {
@@ -1248,12 +1489,12 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   productIdentityEyebrow: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 11,
     letterSpacing: 1.2,
   },
   recallSectionTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 18,
     marginTop: 2,
   },
@@ -1264,69 +1505,69 @@ const styles = StyleSheet.create({
     padding: 22,
   },
   verdictIcon: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 999,
     height: 48,
-    justifyContent: 'center',
+    justifyContent: "center",
     width: 48,
   },
   verdictTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: "Inter_700Bold",
     fontSize: 25,
     marginTop: 3,
   },
   productName: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 16,
     lineHeight: 22,
   },
   searchByNameButton: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 14,
     borderWidth: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
-    justifyContent: 'center',
+    justifyContent: "center",
     minHeight: 48,
     paddingHorizontal: 18,
   },
   searchByNameText: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 14,
   },
   verdictBody: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: "Inter_400Regular",
     fontSize: 14,
     lineHeight: 21,
   },
   barcodeText: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: "Inter_500Medium",
     fontSize: 12,
     marginTop: 4,
   },
   noticeLink: {
-    alignItems: 'center',
-    flexDirection: 'row',
+    alignItems: "center",
+    flexDirection: "row",
     gap: 7,
     minHeight: 44,
     marginTop: 2,
   },
   noticeLinkText: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 14,
   },
   savedPill: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
+    alignItems: "center",
+    alignSelf: "flex-start",
     borderRadius: 999,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 6,
     marginTop: 4,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
   savedPillText: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: "Inter_600SemiBold",
     fontSize: 12,
   },
 });
