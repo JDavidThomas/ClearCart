@@ -183,10 +183,27 @@ export default function PhotoCheckScreen() {
       requestId,
     );
 
-    void searchFoodRecalls(productName, {
-      brand: identification.brand,
-      productType: identification.productType,
-    })
+    void searchFoodRecalls(
+      productName,
+      {
+        brand: identification.brand,
+        productType: identification.productType,
+      },
+      undefined,
+      (newsData) => {
+        setVerdict((current) => {
+          if (!current) return current;
+          return {
+            ...current,
+            recallResult: {
+              ...current.recallResult!,
+              recentNews: newsData.articles,
+              newsUnavailable: newsData.unavailable,
+            }
+          };
+        });
+      }
+    )
       .then((recallResult) => {
         console.info('[Photo] FDA recall check', {
           productName,

@@ -107,7 +107,22 @@ export default function HomeScreen() {
         hasCachedData: queryState?.data !== undefined,
         staleTimeMs: 0,
       });
-      const result = await searchFoodRecalls(submittedTerm, {}, setNewsDiagnostics);
+      const result = await searchFoodRecalls(
+        submittedTerm, 
+        {}, 
+        setNewsDiagnostics,
+        (newsData) => {
+          // Update the React Query cache with the background news
+          queryClient.setQueryData(recallQueryKey, (oldData: any) => {
+            if (!oldData) return oldData;
+            return {
+              ...oldData,
+              recentNews: newsData.articles,
+              newsUnavailable: newsData.unavailable,
+            };
+          });
+        }
+      );
       setNewsDiagnostics(result.newsDiagnostics ?? EMPTY_NEWS_DIAGNOSTICS);
       return result;
     },
