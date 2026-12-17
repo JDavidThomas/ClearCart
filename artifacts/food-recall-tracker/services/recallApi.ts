@@ -430,7 +430,10 @@ export async function searchFoodRecalls(
   term: string,
   options: FdaRecallSearchOptions = {},
   onNewsDiagnostics?: NewsDiagnosticsListener,
-  onNewsLoaded?: (newsData: { articles: RecallNewsArticle[], unavailable: boolean }) => void // <-- ADD THIS LINE
+  onNewsLoaded?: (newsData: {
+    articles: RecallNewsArticle[];
+    unavailable: boolean;
+  }) => void, // <-- ADD THIS LINE
 ): Promise<RecallSearchResult> {
   console.log(`[RecallNews] SEARCH FOOD RECALLS ENTERED term=${term}`);
   onNewsDiagnostics?.(emptyNewsDiagnostics());
@@ -563,56 +566,66 @@ export async function searchFoodRecalls(
     );
 
     // 1. FETCH FDA DATA INSTANTLY
-    let fdaResult: any;
+    let fdaRecalls: FoodRecall[] = [];
+    let fdaUnavailable = false;
+
     try {
-      fdaResult = await searchFdaRecalls(normalizedTerm, options);
+      fdaRecalls = await searchFdaRecalls(normalizedTerm, options);
     } catch (error) {
-      console.warn(`[RecallSearch] FDA unavailable; showing recent news mentions`, { term: normalizedTerm });
-      fdaResult = { recalls: [], relatedRecalls: [], fdaUnavailable: true };
+      console.warn(
+        "[RecallSearch] FDA unavailable; showing recent news mentions",
+        {
+          term: normalizedTerm,
+        },
+      );
+      fdaRecalls = [];
+      fdaUnavailable = true;
     }
+
+    // 2. FETCH NEWS IN THE BACKGROUND
     if (onNewsLoaded) {
       searchRecentRecallNews(normalizedTerm, onNewsDiagnostics, {
         reason: "cache-miss",
         cacheHit: false,
       })
         .then((newsResult) => {
-          // Save the combined result to cache once news is ready
           const freshResult: CachedSearch = {
-            recalls: fdaResult.recalls,
+            recalls: fdaRecalls,
             recentNews: newsResult.articles,
             newsUnavailable: newsResult.unavailable,
             newsDiagnostics: newsResult.diagnostics,
             newsCheckedAt: new Date().toISOString(),
             newsQueryVersion: RECALL_NEWS_QUERY_CACHE_VERSION,
             lastUpdated: new Date().toISOString(),
-            fdaUnavailable: fdaResult.fdaUnavailable,
+            fdaUnavailable,
           };
-          if (!fdaResult.fdaUnavailable) {
-             void saveSearch(key, normalizedTerm, freshResult);
+          if (!fdaUnavailable) {
+            void saveSearch(key, normalizedTerm, freshResult);
           }
-          // Trigger the UI update
-          onNewsLoaded({ articles: newsResult.articles, unavailable: newsResult.unavailable });
+          onNewsLoaded({
+            articles: newsResult.articles,
+            unavailable: newsResult.unavailable,
+          });
         })
         .catch((err) => {
-           console.error("Background news fetch failed", err);
-           onNewsLoaded({ articles: [], unavailable: true });
+          console.error("Background news fetch failed", err);
+          onNewsLoaded({ articles: [], unavailable: true });
         });
     }
 
     // 3. RETURN FAST FDA DATA IMMEDIATELY
     const fastResult: CachedSearch = {
-      recalls: fdaResult.recalls, // <-- Changed from exactRecalls
-      recentNews: [], // Empty for now
+      recalls: fdaRecalls,
+      recentNews: [],
       newsUnavailable: false,
       newsDiagnostics: emptyNewsDiagnostics(),
       newsCheckedAt: new Date().toISOString(),
       newsQueryVersion: RECALL_NEWS_QUERY_CACHE_VERSION,
       lastUpdated: new Date().toISOString(),
-      fdaUnavailable: (fdaResult as any).fdaUnavailable, // <-- Added (as any)
+      fdaUnavailable,
     };
 
     return buildSearchResult(normalizedTerm, fastResult, false);
-    
   } catch (error) {
     const diagnostics = {
       term: normalizedTerm,
