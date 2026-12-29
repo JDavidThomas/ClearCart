@@ -21,9 +21,11 @@ function formatPublishedDate(value: string) {
 export function RecentNewsSection({
   articles,
   unavailable,
+  loading,
 }: {
   articles: RecallNewsArticle[];
   unavailable?: boolean;
+  loading?: boolean;
 }) {
   const colors = useColors();
   const visibleArticles = articles.slice(0, MAX_RECENT_NEWS_ARTICLES);
@@ -75,7 +77,14 @@ export function RecentNewsSection({
         </Text>
       ) : null}
 
-      {panelState === "unavailable" ? (
+      {loading ? (
+        <Text
+          style={[styles.emptyMessage, { color: colors.mutedForeground }]}
+          testID="recent-news-loading"
+        >
+          Searching live news sources…
+        </Text>
+      ) : panelState === "unavailable" ? (
         <Text
           style={[styles.emptyMessage, { color: colors.mutedForeground }]}
           testID="recent-news-unavailable"

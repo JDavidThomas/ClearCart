@@ -88,6 +88,7 @@ export default function ScanScreen() {
   const [cameraReady, setCameraReady] = useState(false);
   const [showSteadyHint, setShowSteadyHint] = useState(false);
   const [verdict, setVerdict] = useState<ScanVerdict | null>(null);
+  const [newsLoading, setNewsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const scanAttemptCounter = useRef(0);
   const cameraReadyAtRef = useRef<number | null>(null);
@@ -364,6 +365,7 @@ export default function ScanScreen() {
           brand: product.brand,
         });
         const recallStartedAt = Date.now();
+        setNewsLoading(true);
         const recallResult = await searchBarcodeFoodRecalls(
           product,
           barcode,
@@ -380,8 +382,16 @@ export default function ScanScreen() {
                 },
               };
             });
+            setNewsLoading(false);
           },
         );
+        if (
+          recallResult.recentNews?.length ||
+          recallResult.newsUnavailable ||
+          recallResult.fdaUnavailable
+        ) {
+          setNewsLoading(false);
+        }
         if (scanAttemptId !== scanAttemptCounter.current) {
           console.info("[Barcode] Stale FDA lookup result ignored", {
             attemptId: scanAttemptId,
@@ -408,6 +418,7 @@ export default function ScanScreen() {
           recallCheckStatus: "available",
         });
       } catch (error) {
+        setNewsLoading(false);
         if (scanAttemptId !== scanAttemptCounter.current) {
           console.info("[Barcode] Stale FDA lookup error ignored", {
             attemptId: scanAttemptId,
@@ -675,6 +686,7 @@ export default function ScanScreen() {
             verdict={verdict}
             colors={colors}
             onScanAgain={resetScan}
+            newsLoading={newsLoading}
           />
         ) : null}
 
@@ -809,10 +821,12 @@ function VerdictView({
   verdict,
   colors,
   onScanAgain,
+  newsLoading,
 }: {
   verdict: ScanVerdict;
   colors: ReturnType<typeof useColors>;
   onScanAgain: () => void;
+  newsLoading?: boolean;
 }) {
   const router = useRouter();
   const [activeResultTab, setActiveResultTab] =
@@ -1003,6 +1017,7 @@ function VerdictView({
             <RecentNewsSection
               articles={recentNews}
               unavailable={newsUnavailable}
+              loading={newsLoading}
             />
           }
         />
@@ -1181,6 +1196,7 @@ function VerdictView({
           <RecentNewsSection
             articles={recentNews}
             unavailable={newsUnavailable}
+            loading={newsLoading}
           />
         }
       />

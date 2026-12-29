@@ -64,6 +64,7 @@ export default function PhotoCheckScreen() {
   const [verdict, setVerdict] = useState<PhotoVerdict | null>(null);
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [newsLoading, setNewsLoading] = useState(false);
   const photoRequestId = useRef(0);
   const productLookupRequestId = useRef(0);
   const topPadding = insets.top;
@@ -183,6 +184,7 @@ export default function PhotoCheckScreen() {
       requestId,
     );
 
+    setNewsLoading(true);
     void searchFoodRecalls(
       productName,
       {
@@ -202,6 +204,7 @@ export default function PhotoCheckScreen() {
             }
           };
         });
+        setNewsLoading(false);
       }
     )
       .then((recallResult) => {
@@ -212,11 +215,15 @@ export default function PhotoCheckScreen() {
           recallCount: recallResult.recalls.length,
         });
         if (photoRequestId.current !== requestId) return;
-        setVerdict((current) =>
-          current ? { ...current, recallResult, recallCheckStatus: 'available' } : current,
-        );
+      setVerdict((current) =>
+        current ? { ...current, recallResult, recallCheckStatus: 'available' } : current,
+      );
+      if (recallResult.recentNews?.length || recallResult.newsUnavailable) {
+        setNewsLoading(false);
+      }
       })
       .catch((error) => {
+        setNewsLoading(false);
         console.info('[Photo] FDA recall check failed', {
           productName,
           apiCallSucceeded: false,
@@ -550,12 +557,13 @@ export default function PhotoCheckScreen() {
             <ManualSearchButton colors={colors} onPress={() => router.push('/')} />
           </View>
         ) : verdict ? (
-          <PhotoVerdictView
-            verdict={verdict}
-            colors={colors}
-            onRetake={reset}
-            onRetryProductDetails={retryProductDetails}
-          />
+        <PhotoVerdictView
+          verdict={verdict}
+          colors={colors}
+          onRetake={reset}
+          onRetryProductDetails={retryProductDetails}
+          newsLoading={newsLoading}
+        />
         ) : null}
 
         {photoState === 'ready' ? (
@@ -696,17 +704,19 @@ function PhotoConfirmationView({
   );
 }
 
-function PhotoVerdictView({
-  verdict,
-  colors,
-  onRetake,
-  onRetryProductDetails,
-}: {
-  verdict: PhotoVerdict;
-  colors: ReturnType<typeof useColors>;
-  onRetake: () => void;
-  onRetryProductDetails: () => void;
-}) {
+  function PhotoVerdictView({
+    verdict,
+    colors,
+    onRetake,
+    onRetryProductDetails,
+    newsLoading,
+  }: {
+    verdict: PhotoVerdict;
+    colors: ReturnType<typeof useColors>;
+    onRetake: () => void;
+    onRetryProductDetails: () => void;
+    newsLoading?: boolean;
+  }) {
   const router = useRouter();
   const [activeResultTab, setActiveResultTab] = useState<RecallResultTab>('fda');
   const swipeHandlers = useRecallResultSwipe(activeResultTab, setActiveResultTab);
@@ -793,9 +803,13 @@ function PhotoVerdictView({
           </>
         }
         newsContent={
-          <RecentNewsSection articles={recentNews} unavailable={newsUnavailable} />
+        <RecentNewsSection
+          articles={recentNews}
+          unavailable={newsUnavailable}
+          loading={newsLoading}
+      /> 
         }
-      />
+        />
       <HealthDietInsights
         productName={verdict.productName}
         productText={`${verdict.nutritionProduct.ingredients ?? ''} ${verdict.nutritionProduct.allergens ?? ''}`}

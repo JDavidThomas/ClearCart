@@ -19,7 +19,7 @@ const router: IRouter = Router();
 const NEWS_API_SEARCH_URL = "https://gnews.io/api/v4/search";
 const NEWS_API_REQUEST_TIMEOUT_MS = 8_000;
 const NEWS_API_FETCH_PAGE_SIZE = 50;
-
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 120_000;
 interface NewsApiResponse {
   status?: unknown;
   totalResults?: unknown;
@@ -487,10 +487,30 @@ router.get("/recalls/news-ai", async (req, res) => {
 
       If you find absolutely no news, return exactly this empty array: []
     `;
+    const startedAt = Date.now();
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    const result = await (model as any).generateContent(prompt);
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(
+        () => reject(new Error(`Gemini timed out after ${GEMINI_TIMEOUT_MS}ms`)),
+        GEMINI_TIMEOUT_MS
+      );
+    });
+
+    const result = await Promise.race([
+      (model as any).generateContent(prompt),
+      timeoutPromise,
+    ]);
+
+    if (timeoutId) clearTimeout(timeoutId);
+
+    console.log("[Gemini News] completed", {
+      term,
+      elapsedMs: Date.now() - startedAt,
+      timeoutMs: GEMINI_TIMEOUT_MS,
+    });
+
     const responseText = result.response.text();
-
     // Parse the JSON array
     const articles = JSON.parse(responseText || "[]");
 

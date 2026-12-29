@@ -81,6 +81,7 @@ export default function HomeScreen() {
   const [activeResultTab, setActiveResultTab] = useState<RecallResultTab>('fda');
   const [newsDiagnostics, setNewsDiagnostics] =
     useState<RecallNewsDiagnostics>(EMPTY_NEWS_DIAGNOSTICS);
+  const [newsLoading, setNewsLoading] = useState(false);
   const swipeHandlers = useRecallResultSwipe(activeResultTab, setActiveResultTab);
   const topPadding = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
 
@@ -99,32 +100,45 @@ export default function HomeScreen() {
   const { data, error, isFetching, isError, refetch } = useQuery<RecallSearchResult, Error>({
     queryKey: recallQueryKey,
     queryFn: async () => {
-      const queryState = queryClient.getQueryState(recallQueryKey);
-      console.log('[RecallNews] React Query queryFn entered', {
-        term: submittedTerm,
-        queryStatus: queryState?.status ?? null,
-        fetchStatus: queryState?.fetchStatus ?? null,
-        hasCachedData: queryState?.data !== undefined,
-        staleTimeMs: 0,
-      });
-      const result = await searchFoodRecalls(
-        submittedTerm, 
-        {}, 
-        setNewsDiagnostics,
-        (newsData) => {
-          // Update the React Query cache with the background news
-          queryClient.setQueryData(recallQueryKey, (oldData: any) => {
-            if (!oldData) return oldData;
-            return {
-              ...oldData,
-              recentNews: newsData.articles,
-              newsUnavailable: newsData.unavailable,
-            };
-          });
+      setNewsLoading(true);
+      try {
+        const queryState = queryClient.getQueryState(recallQueryKey);
+        console.log('[RecallNews] React Query queryFn entered', {
+          term: submittedTerm,
+          queryStatus: queryState?.status ?? null,
+          fetchStatus: queryState?.fetchStatus ?? null,
+          hasCachedData: queryState?.data !== undefined,
+          staleTimeMs: 0,
+        });
+
+        const result = await searchFoodRecalls(
+          submittedTerm,
+          {},
+          setNewsDiagnostics,
+          (newsData) => {
+            // Update the React Query cache with the background news
+            queryClient.setQueryData(recallQueryKey, (oldData: any) => {
+              if (!oldData) return oldData;
+              return {
+                ...oldData,
+                recentNews: newsData.articles,
+                newsUnavailable: newsData.unavailable,
+              };
+            });
+            setNewsLoading(false);
+          }
+        );
+
+        if (result.recentNews?.length || result.newsUnavailable) {
+          setNewsLoading(false);
         }
-      );
-      setNewsDiagnostics(result.newsDiagnostics ?? EMPTY_NEWS_DIAGNOSTICS);
-      return result;
+
+        setNewsDiagnostics(result.newsDiagnostics ?? EMPTY_NEWS_DIAGNOSTICS);
+        return result;
+      } catch (error) {
+        setNewsLoading(false);
+        throw error;
+      }
     },
     enabled: submittedTerm.length > 0,
     staleTime: 0,
@@ -429,6 +443,7 @@ export default function HomeScreen() {
                     <RecentNewsSection
                       articles={recentNews}
                       unavailable={newsUnavailable}
+                      loading={newsLoading}
                     />
                   }
                 />
