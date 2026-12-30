@@ -385,13 +385,7 @@ export default function ScanScreen() {
             setNewsLoading(false);
           },
         );
-        if (
-          recallResult.recentNews?.length ||
-          recallResult.newsUnavailable ||
-          recallResult.fdaUnavailable
-        ) {
-          setNewsLoading(false);
-        }
+        
         if (scanAttemptId !== scanAttemptCounter.current) {
           console.info("[Barcode] Stale FDA lookup result ignored", {
             attemptId: scanAttemptId,

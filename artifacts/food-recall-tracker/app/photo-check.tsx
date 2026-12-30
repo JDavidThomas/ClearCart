@@ -218,9 +218,7 @@ export default function PhotoCheckScreen() {
       setVerdict((current) =>
         current ? { ...current, recallResult, recallCheckStatus: 'available' } : current,
       );
-      if (recallResult.recentNews?.length || recallResult.newsUnavailable) {
-        setNewsLoading(false);
-      }
+    
       })
       .catch((error) => {
         setNewsLoading(false);

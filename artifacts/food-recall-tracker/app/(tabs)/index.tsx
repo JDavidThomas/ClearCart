@@ -129,10 +129,6 @@ export default function HomeScreen() {
           }
         );
 
-        if (result.recentNews?.length || result.newsUnavailable) {
-          setNewsLoading(false);
-        }
-
         setNewsDiagnostics(result.newsDiagnostics ?? EMPTY_NEWS_DIAGNOSTICS);
         return result;
       } catch (error) {
