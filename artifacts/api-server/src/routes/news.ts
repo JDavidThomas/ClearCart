@@ -1,4 +1,16 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseCache = (() => {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false },
+  });
+})();
+
+const NEWS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 import {
   GetRecallNewsQueryParams,
   GetRecallNewsResponse,
@@ -455,11 +467,45 @@ router.get("/recalls/news-ai", async (req, res) => {
     return;
   }
 
+  const normalizedCacheTerm = term.trim().toLowerCase();
+
+  if (supabaseCache) {
+    try {
+      const { data, error } = await supabaseCache
+        .from("news_cache")
+        .select("articles, unavailable, created_at")
+        .eq("term", normalizedCacheTerm)
+        .maybeSingle();
+
+      if (!error && data && data.created_at) {
+        const ageMs = Date.now() - new Date(data.created_at).getTime();
+        if (ageMs < NEWS_CACHE_TTL_MS) {
+          logger.info(
+            { term: normalizedCacheTerm, ageMs },
+            "[Gemini News] cache hit",
+          );
+          res.json({
+            articles: data.articles ?? [],
+            unavailable: data.unavailable ?? false,
+            dateRange: { from: "last 30 days", to: "today" },
+          });
+          return;
+        }
+      }
+    } catch (cacheError) {
+      logger.warn(
+        { err: cacheError, term: normalizedCacheTerm },
+        "[Gemini News] cache read failed",
+      );
+    }
+  }
+
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
   if (!geminiApiKey) {
     res.status(500).json({ error: "Gemini API key is missing." });
     return;
   }
+
   try {
     const genAI = new GoogleGenerativeAI(geminiApiKey);
 
@@ -513,6 +559,27 @@ router.get("/recalls/news-ai", async (req, res) => {
     const responseText = result.response.text();
     // Parse the JSON array
     const articles = JSON.parse(responseText || "[]");
+
+    if (supabaseCache) {
+      try {
+        await supabaseCache
+          .from("news_cache")
+          .upsert(
+            {
+              term: normalizedCacheTerm,
+              articles,
+              unavailable: false,
+              created_at: new Date().toISOString(),
+            },
+            { onConflict: "term" },
+          );
+      } catch (cacheError) {
+        logger.warn(
+          { err: cacheError, term: normalizedCacheTerm },
+          "[Gemini News] cache write failed",
+        );
+      }
+    }
 
     res.json({
       articles: articles,
