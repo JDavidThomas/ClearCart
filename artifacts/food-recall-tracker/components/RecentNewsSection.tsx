@@ -82,7 +82,7 @@ export function RecentNewsSection({
           style={[styles.emptyMessage, { color: colors.mutedForeground }]}
           testID="recent-news-loading"
         >
-          Searching live news sources…
+          Searching recent news for this item — this may take up to 40 seconds…
         </Text>
       ) : panelState === "unavailable" ? (
         <Text
