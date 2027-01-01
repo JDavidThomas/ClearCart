@@ -460,6 +460,8 @@ router.get("/recalls/news/debug", async (req, res) => {
 });
 
 router.get("/recalls/news-ai", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
   const term = (req.query.term as string).replace(/\+/g, " ");
 
   if (!term) {
